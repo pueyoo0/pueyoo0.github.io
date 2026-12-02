@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pueyoo0 · Aspirante a Red Team</title>
+<meta name="description" content="Estudiante de ASIR con rumbo al red team: pentesting, Active Directory y desarrollo de malware en laboratorio.">
+<meta name="theme-color" content="#0b0b0e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Ubuntu+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="boot" role="dialog" aria-label="login">
+  <canvas id="boot-rain" aria-hidden="true"></canvas>
+  <div class="boot-col">
+    <div class="boot-wrap"><pre id="boot-log"></pre></div>
+    <p class="boot-hint" id="boot-hint"></p>
+  </div>
+  <button id="boot-skip" type="button" data-i18n="skip">saltar [esc]</button>
+</div>
+<noscript><style>#boot{display:none}</style></noscript>
+
+<canvas id="bg-rain" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="logo" href="#top"><span class="p">&gt;_</span> pueyoo0</a>
+  <nav>
+    <a href="#ruta" data-i18n="nav_ruta">Ruta</a>
+    <a href="#certs" data-i18n="nav_certs">Certis</a>
+    <a href="#arsenal" data-i18n="nav_arsenal">Herramientas</a>
+    <a href="#proyectos" data-i18n="nav_proyectos">Proyectos</a>
+    <a href="#writeups" data-i18n="nav_writeups">Write-ups</a>
+    <a href="#contacto" data-i18n="nav_contacto">Contacto</a>
+  </nav>
+  <div class="lang"><button data-lang="es" class="on">ES</button><button data-lang="en">EN</button></div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="dot"></span><span data-i18n="eyebrow">Estudiante de ASIR · camino al red team</span></p>
+      <h1><span data-i18n="h1a">Pienso como un atacante,</span><br><span class="red" data-i18n="h1b">trabajo como un sysadmin.</span></h1>
+      <p class="lead" data-i18n="lead">Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.</p>
+      <div class="cta">
+        <a class="btn primary" href="#ruta" data-i18n="cta1">Ver mi ruta</a>
+        <a class="btn" href="#contacto" data-i18n="cta2">Contactar</a>
+      </div>
+    </div>
+    <div class="term" aria-label="terminal">
+      <pre id="term-out"></pre>
+    </div>
+  </section>
+
+  <section id="ruta">
+    <h2><span class="num">01</span> <span data-i18n="ruta_t">La ruta</span></h2>
+    <p class="sub" data-i18n="ruta_s">De la base de pentesting al red team, y de ahí a la especialización en evasión y desarrollo de malware.</p>
+    <ol class="road" id="road"></ol>
+    <p class="legend"><span class="chip done"></span><span data-i18n="l_done">Hecho</span> <span class="chip prog"></span><span data-i18n="l_prog">En curso</span> <span class="chip next"></span><span data-i18n="l_next">Siguiente</span></p>
+  </section>
+
+  <section id="certs">
+    <h2><span class="num">02</span> <span data-i18n="cer_t">Certificaciones</span></h2>
+    <p class="sub" data-i18n="cer_s">Lo que ya tengo y lo que estoy preparando.</p>
+    <div class="cards" id="certs-list"></div>
+  </section>
+
+  <section id="arsenal">
+    <h2><span class="num">03</span> <span data-i18n="ars_t">Arsenal</span></h2>
+    <p class="sub" data-i18n="ars_s">Lo que uso hoy y lo que estoy aprendiendo. Sin barras de porcentaje: lo importante es lo que sé hacer.</p>
+    <div class="grid" id="tools"></div>
+  </section>
+
+  <section id="malware">
+    <h2><span class="num">04</span> <span data-i18n="mal_t">Por qué el malware</span></h2>
+    <div class="callout">
+      <p data-i18n="mal_p1">Me atrae porque obliga a entender el sistema operativo de verdad: procesos, memoria, la API de Windows y cómo piensa un EDR. Es la parte del red team donde más se aprende.</p>
+      <p data-i18n="mal_p2">Mi plan: base sólida de pentesting y Active Directory primero (CPTS, CRTO), y después evasión y desarrollo de herramientas ofensivas.</p>
+    </div>
+  </section>
+
+  <section id="proyectos">
+    <h2><span class="num">05</span> <span data-i18n="pro_t">Proyectos</span></h2>
+    <div class="cards" id="projects"></div>
+  </section>
+
+  <section id="writeups">
+    <h2><span class="num">06</span> <span data-i18n="wu_t">Write-ups</span></h2>
+    <p class="sub" data-i18n="wu_s">Máquinas y laboratorios explicados paso a paso: reconocimiento, acceso, escalada y lo que aprendí.</p>
+    <div class="cards" id="wu-list"></div>
+  </section>
+
+  <section id="sobre">
+    <h2><span class="num">07</span> <span data-i18n="sob_t">Sobre mí</span></h2>
+    <div class="about">
+      <p data-i18n="sob_p1">Estudio el CFGS de Administración de Sistemas Informáticos en Red (ASIR). He montado dominios, firewalls, VPN, monitorización y copias de seguridad, y eso me da la visión de quien tiene que defender.</p>
+      <ul class="facts">
+        <li><b data-i18n="f1_k">Formación</b><span data-i18n="f1_v">CFGS ASIR (2.º curso)</span></li>
+        <li><b data-i18n="f2_k">Inglés</b><span data-i18n="f2_v">Aptis C1</span></li>
+        <li><b data-i18n="f3_k">Enfoque</b><span data-i18n="f3_v">Active Directory · red team · evasión</span></li>
+        <li><b data-i18n="f4_k">Práctica</b><span data-i18n="f4_v">Hack The Box y laboratorios propios</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="contacto">
+    <h2><span class="num">08</span> <span data-i18n="con_t">Contacto</span></h2>
+    <p class="sub" data-i18n="con_s">Abierto a prácticas y a conversar sobre seguridad ofensiva.</p>
+    <div class="links" id="links"></div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n="foot">Todo lo que practico es en laboratorios propios o plataformas autorizadas.</p>
+  <p class="mono">© <span id="year"></span> pueyoo0</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
