@@ -15,12 +15,13 @@
 
 <div id="boot" role="dialog" aria-label="login">
   <canvas id="boot-rain" aria-hidden="true"></canvas>
-  <div id="boot-rays" aria-hidden="true"></div>
   <div id="boot-glow" aria-hidden="true"></div>
   <div class="boot-col">
-    <div class="boot-wrap"><svg id="cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><pre id="boot-log"></pre></div>
+    <canvas id="boot-term" aria-hidden="true"></canvas>
     <p class="boot-hint" id="boot-hint"></p>
   </div>
+  <canvas id="boot-fx" aria-hidden="true"></canvas>
+  <div id="boot-access" aria-hidden="true">ACCESS GRANTED</div>
   <div id="boot-flash" aria-hidden="true"></div>
   <button id="boot-skip" type="button" data-i18n="skip">saltar [esc]</button>
 </div>
@@ -40,6 +41,13 @@
   </nav>
   <div class="lang"><button data-lang="es" class="on">ES</button><button data-lang="en">EN</button></div>
 </header>
+
+<aside id="side" aria-label="Proyectos y write-ups">
+  <h4 data-i18n="side_p">Proyectos</h4>
+  <ul id="side-projects"></ul>
+  <h4 data-i18n="side_w">Write-ups</h4>
+  <ul id="side-wu"></ul>
+</aside>
 
 <main id="top">
   <section class="hero">

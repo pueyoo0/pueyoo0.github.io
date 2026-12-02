@@ -40,15 +40,14 @@ const CONFIG = {
     { es: { t: "Infraestructura segura para 150 usuarios", d: "Proyecto intermodular: 3 sedes unidas por WireGuard y OSPF, dominio con dos controladores, firewall con política drop, MariaDB con TLS, copias con restauración probada y monitorización con Zabbix.", s: "Terminado" },
       en: { t: "Secure infrastructure for 150 users", d: "Capstone project: 3 sites joined by WireGuard and OSPF, a two-controller domain, a drop-by-default firewall, MariaDB with TLS, tested restores and Zabbix monitoring.", s: "Finished" }, link: "" },
     { es: { t: "Pentest a Metasploitable 2", d: "Reconocimiento, explotación y post-explotación en un laboratorio aislado, con informe ejecutivo y análisis técnico.", s: "Informe" },
-      en: { t: "Metasploitable 2 pentest", d: "Recon, exploitation and post-exploitation in an isolated lab, with an executive report and a technical analysis.", s: "Report" }, link: "" },
-    { es: { t: "Write-ups de máquinas", d: "Resolución de máquinas y laboratorios explicados paso a paso. Los iré publicando según avance en la ruta.", s: "Próximamente" },
-      en: { t: "Machine write-ups", d: "Machines and labs solved and explained step by step. I will publish them as I move along the path.", s: "Coming soon" }, link: "" }
+      en: { t: "Metasploitable 2 pentest", d: "Recon, exploitation and post-exploitation in an isolated lab, with an executive report and a technical analysis.", s: "Report" }, link: "" }
   ]
 };
 
 /* ============ TEXTOS (ES / EN) ============ */
 const I18N = {
-  es: { nav_ruta:"Ruta", nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]",
+  es: { nav_ruta:"Ruta", side_p:"Proyectos", side_w:"Write-ups", side_soon:"Próximamente",
+    nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]",
     cer_t:"Certificaciones", cer_s:"Lo que ya tengo y lo que estoy preparando.", view_cert:"Ver certificado ↗", wu_t:"Write-ups", wu_s:"Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.", wu_soon:"Próximamente", wu_soon_t:"Mi primer write-up", wu_soon_d:"Aquí irán mis resoluciones de máquinas y laboratorios, con el método y los errores incluidos. Los iré publicando según avance en la ruta.", boot_hint:"rueda del ratón ↓ para introducir la contraseña · esc para saltar", boot_ok:"acceso concedido ✓",
     eyebrow:"Estudiante de ASIR · camino al red team", h1a:"Pienso como un atacante,", h1b:"trabajo como un sysadmin.",
     lead:"Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.",
@@ -65,7 +64,8 @@ const I18N = {
     con_t:"Contacto", con_s:"Abierto a prácticas y a conversar sobre seguridad ofensiva.", con_none:"Pronto añadiré mis enlaces.",
     foot:"Todo lo que practico es en laboratorios propios o plataformas autorizadas.",
     st_done:"hecho", st_prog:"en curso", st_next:"siguiente", use:"uso", learn:"aprendiendo", go:"ver →" },
-  en: { nav_ruta:"Path", nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]",
+  en: { nav_ruta:"Path", side_p:"Projects", side_w:"Write-ups", side_soon:"Coming soon",
+    nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]",
     cer_t:"Certifications", cer_s:"What I already have and what I am preparing.", view_cert:"View certificate ↗", wu_t:"Write-ups", wu_s:"Machines and labs explained step by step: recon, foothold, escalation and what I learned.", wu_soon:"Coming soon", wu_soon_t:"My first write-up", wu_soon_d:"My machine and lab solutions will go here, with the method and the mistakes included. I will publish them as I move along the path.", boot_hint:"scroll the mouse wheel ↓ to enter the password · esc to skip", boot_ok:"access granted ✓",
     eyebrow:"ASIR student · heading to red team", h1a:"I think like an attacker,", h1b:"I work like a sysadmin.",
     lead:"I come from administering systems and networks. Now I learn to break them —always in my own labs and authorised platforms— to better understand how they are defended.",
@@ -129,6 +129,12 @@ function render() {
     wl.appendChild(c);
   });
 
+  const sp = $("#side-projects"); sp.innerHTML = "";
+  CONFIG.projects.forEach(p => { const li = el("li"); const a = el("a", "", esc(p[lang].t)); a.href = "#proyectos"; li.appendChild(a); sp.appendChild(li); });
+  const sw = $("#side-wu"); sw.innerHTML = "";
+  if (!CONFIG.writeups.length) sw.appendChild(el("li", "empty", esc(T.side_soon)));
+  CONFIG.writeups.forEach(w => { const li = el("li"); const a = el("a", "", esc(w.title)); a.href = w.link || "#writeups"; if (w.link) { a.target = "_blank"; a.rel = "noopener noreferrer"; } li.appendChild(a); sw.appendChild(li); });
+
   const pr = $("#projects"); pr.innerHTML = "";
   CONFIG.projects.forEach(p => {
     const x = p[lang];
@@ -176,6 +182,7 @@ function startRain(canvas, o = {}) {
   const FS = o.size || 16, CW = Math.round((o.size || 16) * .62), base = o.color || "255,45,70";
   let lctx = null, lcv = null;
   if (o.logs !== false) { lcv = document.createElement("canvas"); lcv.setAttribute("aria-hidden", "true"); lcv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; canvas.after(lcv); lctx = lcv.getContext("2d"); }
+  const MS = 1000 / (o.fps || 30);
   const st = { speed: o.speed || 1, color: base, logs: o.logs !== false, alpha: o.alpha || .09 };
   const resize = () => { W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; if (lcv) { lcv.width = W; lcv.height = H; } rows = Math.ceil(H / FS); drops = Array.from({ length: rows }, () => Math.random() * -50); ctx.fillStyle = "#050507"; ctx.fillRect(0, 0, W, H); };
   resize(); addEventListener("resize", resize);
@@ -199,7 +206,7 @@ function startRain(canvas, o = {}) {
   };
   const frame = ts => {
     if (!run) return; raf = requestAnimationFrame(frame);
-    if (document.hidden || ts - last < 1000 / 30) return; last = ts; step();
+    if (document.hidden || ts - last < MS) return; last = ts; step();
   };
   drops = drops.map(() => Math.random() * (W / CW) * .9);
   for (let k = 0; k < 90; k++) step();
@@ -208,79 +215,103 @@ function startRain(canvas, o = {}) {
   return { set: (k, v) => { st[k] = v; }, stop: () => { run = false; cancelAnimationFrame(raf); if (lcv) lcv.remove(); } };
 }
 
-/* login de root: la contraseña se escribe con la rueda del ratón (solo decorativo, no protege nada) */
+/* panel izquierdo: aparece al terminar la animación */
+function showSide() { document.body.classList.add("ready"); }
+
+/* login de root: la contraseña se escribe con la rueda; la terminal se deshace en píxeles que caen (solo decorativo) */
 function boot() {
   const b = $("#boot");
-  if (sessionStorage.getItem("booted") || location.search.includes("skip") || matchMedia("(prefers-reduced-motion: reduce)").matches) { b.remove(); startBg(); return false; }
-  const T = I18N[lang], N = 12, log = $("#boot-log"), hint = $("#boot-hint");
-  let n = 0, acc = 0, done = false, ty = null;
+  if (sessionStorage.getItem("booted") || location.search.includes("skip") || matchMedia("(prefers-reduced-motion: reduce)").matches) { b.remove(); startBg(); showSide(); return false; }
+  const T = I18N[lang], N = 12, hint = $("#boot-hint"), glow = $("#boot-glow"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  let n = 0, acc = 0, done = false, ty = null, motd = false;
   document.body.style.overflow = "hidden";
   hint.textContent = T.boot_hint;
-  const rn = startRain($("#boot-rain"), { speed: 1.6, alpha: .12, logs: false, size: 18 });
-  log.innerHTML = `pueyo-lab login: root\nPassword: <span id="pw"></span><span class="cur">█</span><span id="boot-msg"></span>`;
-  const pw = $("#pw");
-  const paint = () => { rn.set("speed", 1.6 + 3 * (n / N)); while (pw.children.length < n) pw.appendChild(el("i", "pd")); while (pw.children.length > n) pw.lastChild.remove(); };
+  const rn = startRain($("#boot-rain"), { speed: 1.6, alpha: .12, logs: false, size: 18, fps: 30 });
 
-  /* efectos: grietas, trozos que caen y luz */
-  const wrap = $(".boot-wrap"), svg = $("#cracks"), rays = $("#boot-rays"), glow = $("#boot-glow");
-  const NS = "http://www.w3.org/2000/svg", cracks = [];
-  for (let k = 0; k < 10; k++) {
-    const ang = (k / 10) * Math.PI * 2 + Math.random() * .5; let x = 50 + (Math.random() - .5) * 10, y = 50 + (Math.random() - .5) * 14, d = `M${x.toFixed(1)} ${y.toFixed(1)}`;
-    for (let s = 0; s < 7; s++) { const a2 = ang + (Math.random() - .5) * .9; x += Math.cos(a2) * (9 + Math.random() * 9); y += Math.sin(a2) * (13 + Math.random() * 13); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
-    const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("pathLength", "1"); p.style.strokeDasharray = "1"; p.style.strokeDashoffset = "1"; svg.appendChild(p); cracks.push(p);
-  }
-  const spawnShards = (count) => {
-    const r = wrap.getBoundingClientRect();
-    for (let i = 0; i < count; i++) {
-      const sz = 5 + Math.random() * 20, sh = el("div", "shard");
-      const edge = Math.random() < .55; const x = edge ? (Math.random() < .5 ? r.left : r.right - sz) : r.left + Math.random() * r.width, y = edge ? r.top + Math.random() * r.height : (Math.random() < .5 ? r.top : r.bottom - sz);
-      sh.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz * (.5 + Math.random())}px;clip-path:polygon(${Math.random() * 30}% 0,100% ${Math.random() * 40}%,${70 + Math.random() * 30}% 100%,0 ${60 + Math.random() * 40}%)`;
-      b.appendChild(sh);
-      const dur = 900 + Math.random() * 900, dx = (Math.random() - .5) * 120, dy = 180 + Math.random() * (innerHeight - y);
-      sh.animate([{ transform: "translate(0,0) rotate(0deg)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${(Math.random() - .5) * 540}deg)`, opacity: .15 }], { duration: dur, easing: "cubic-bezier(.45,0,.9,.55)", fill: "forwards" }).onfinish = () => sh.remove();
+  /* terminal dibujada en un canvas, partida en bloques */
+  const term = $("#boot-term"), W = Math.min(780, innerWidth - 32), H = W < 520 ? 170 : 190, small = W < 520;
+  term.width = W * dpr; term.height = H * dpr; term.style.width = W + "px"; term.style.height = H + "px";
+  const tctx = term.getContext("2d"), off = document.createElement("canvas"); off.width = term.width; off.height = term.height; const octx = off.getContext("2d");
+  const BS = Math.round(8 * dpr), cols = Math.ceil(term.width / BS), rows = Math.ceil(term.height / BS), total = cols * rows;
+  const gone = new Uint8Array(total), order = Array.from({ length: total }, (_, i) => i);
+  for (let i = total - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  let cursor = 0;
+  const FONT = `${(small ? 15 : 18) * dpr}px "Ubuntu Mono", ui-monospace, Menlo, monospace`;
+  const drawOff = () => {
+    octx.clearRect(0, 0, off.width, off.height); octx.fillStyle = "#0b0b0f"; octx.fillRect(0, 0, off.width, off.height);
+    octx.strokeStyle = "#2b2b2b"; octx.lineWidth = dpr; octx.strokeRect(dpr / 2, dpr / 2, off.width - dpr, off.height - dpr);
+    octx.font = FONT; octx.textBaseline = "alphabetic"; octx.fillStyle = "#e8e8e8";
+    const x = 28 * dpr, lh = (small ? 28 : 32) * dpr;
+    octx.fillText("pueyo-lab login: root", x, 44 * dpr);
+    const pwl = "Password: "; octx.fillText(pwl, x, 44 * dpr + lh);
+    let px = x + octx.measureText(pwl).width; octx.fillStyle = "#35d07f";
+    for (let i = 0; i < n; i++) { octx.beginPath(); octx.arc(px + 5 * dpr, 44 * dpr + lh - 5.5 * dpr, 4.2 * dpr, 0, 6.3); octx.fill(); px += 14 * dpr; }
+    if (!motd) { octx.fillStyle = "#e8e8e8"; octx.fillRect(px, 44 * dpr + lh - 15 * dpr, 9 * dpr, 18 * dpr); }
+    else {
+      octx.fillStyle = "#e8e8e8"; const y3 = 44 * dpr + lh * 2.6, d = new Date();
+      const f = d.toLocaleString("en-GB", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(",", "");
+      octx.fillText(`Last login: ${f} ${d.getFullYear()} from 10.0.0.1`, x, y3);
+      octx.fillStyle = "#8ae234"; octx.font = "bold " + FONT; const u = "root@pueyo-lab"; octx.fillText(u, x, y3 + lh);
+      let ux = x + octx.measureText(u).width; octx.fillStyle = "#e8e8e8"; octx.fillText(":", ux, y3 + lh); ux += octx.measureText(":").width;
+      octx.fillStyle = "#729fcf"; octx.fillText("~", ux, y3 + lh); ux += octx.measureText("~").width; octx.fillStyle = "#e8e8e8"; octx.fillText("# ", ux, y3 + lh);
+      octx.fillRect(ux + octx.measureText("# ").width, y3 + lh - 15 * dpr, 9 * dpr, 18 * dpr);
     }
   };
-  const lit = (grow) => {
-    const p = n / N; b.style.setProperty("--p", p.toFixed(3)); wrap.style.setProperty("--p", p.toFixed(3)); wrap.style.setProperty("--sh", (p * 5).toFixed(2));
-    rays.style.opacity = (p * .9).toFixed(2); glow.style.opacity = (p * .85).toFixed(2);
-    cracks.forEach((c, k) => { c.style.strokeDashoffset = Math.max(0, Math.min(1, 1 - (p * 11 - k * .9) / 1.6)).toFixed(3); });
-    if (grow > 0) spawnShards(2 + Math.round(p * 7) * grow);
+  const compose = () => {
+    tctx.globalCompositeOperation = "source-over"; tctx.clearRect(0, 0, term.width, term.height); tctx.drawImage(off, 0, 0);
+    tctx.globalCompositeOperation = "destination-out"; tctx.beginPath();
+    for (let i = 0; i < cursor; i++) { const k = order[i]; tctx.rect((k % cols) * BS, Math.floor(k / cols) * BS, BS, BS); }
+    tctx.fill(); tctx.globalCompositeOperation = "source-over";
   };
-  const shatter = () => {
-    const r = wrap.getBoundingClientRect(), COLS = 9, ROWS = 5, cw = r.width / COLS, ch = r.height / ROWS;
-    for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++) {
-      const cell = el("div", "cell"), clone = wrap.cloneNode(true);
-      clone.style.cssText = `left:${-cc * cw}px;top:${-rr * ch}px;width:${r.width}px;height:${r.height}px;animation:none;box-shadow:none`;
-      cell.appendChild(clone); cell.style.cssText = `left:${r.left + cc * cw}px;top:${r.top + rr * ch}px;width:${cw + 1}px;height:${ch + 1}px`;
-      b.appendChild(cell);
-      const delay = Math.random() * 350 + (ROWS - rr) * 30, dur = 1000 + Math.random() * 900;
-      cell.animate([{ transform: "translate(0,0) rotate(0deg)", opacity: 1 }, { transform: `translate(${(Math.random() - .5) * 260}px,${innerHeight - r.top + 200 + Math.random() * 300}px) rotate(${(Math.random() - .5) * 220}deg)`, opacity: .1 }], { duration: dur, delay, easing: "cubic-bezier(.5,0,.9,.5)", fill: "both" });
+
+  /* píxeles que caen (un solo canvas, 4 colores para que sea ligero) */
+  const fx = $("#boot-fx"), fctx = fx.getContext("2d"); fx.width = innerWidth; fx.height = innerHeight;
+  const COLORS = ["#16171c", "#5c5d66", "#e8e8e8", "#35d07f"]; let parts = [], running = false;
+  const loop = () => {
+    fctx.clearRect(0, 0, fx.width, fx.height); const now = performance.now();
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (now >= p.t) { p.vy += .5; p.x += p.vx; p.y += p.vy; if (p.y > fx.height + 12) { parts[i] = parts[parts.length - 1]; parts.pop(); } } }
+    for (let c = 0; c < 4; c++) { fctx.fillStyle = COLORS[c]; for (let i = 0; i < parts.length; i++) { const p = parts[i]; if (p.c === c) fctx.fillRect(p.x, p.y, p.s, p.s); } }
+    if (parts.length) requestAnimationFrame(loop); else running = false;
+  };
+  const detach = (count, spread) => {
+    const img = octx.getImageData(0, 0, off.width, off.height).data, r = term.getBoundingClientRect(), s = BS / dpr, now = performance.now();
+    for (let k = 0; k < count && cursor < total; k++, cursor++) {
+      const idx = order[cursor], bx = idx % cols, by = Math.floor(idx / cols);
+      const cx = Math.min(off.width - 1, bx * BS + (BS >> 1)), cy = Math.min(off.height - 1, by * BS + (BS >> 1)), o4 = (cy * off.width + cx) * 4;
+      const R = img[o4], G = img[o4 + 1], B = img[o4 + 2], lum = (R + G + B) / 3;
+      let c = lum < 30 ? 0 : lum < 120 ? 1 : (G > R + 40 ? 3 : 2); if (Math.random() < .1) c = 3;
+      parts.push({ x: r.left + bx * s, y: r.top + by * s, s: s - 1, vx: (Math.random() - .5) * 1.6, vy: Math.random() * 1.2, c, t: now + Math.random() * spread });
     }
-    wrap.style.visibility = "hidden"; $(".boot-hint").style.visibility = "hidden";
+    compose(); if (!running && parts.length) { running = true; requestAnimationFrame(loop); }
   };
+
   const close = () => {
     if (done === "closed") return; done = "closed"; sessionStorage.setItem("booted", "1");
-    document.body.style.overflow = ""; b.classList.add("hide"); setTimeout(() => { rn.stop(); b.remove(); }, 650); typeTerm(); startBg();
+    document.body.style.overflow = ""; b.classList.add("hide"); setTimeout(() => { rn.stop(); parts = []; b.remove(); }, 650); typeTerm(); startBg(); showSide();
   };
+  const rainColor = p => `${Math.round(255 + (53 - 255) * p)},${Math.round(45 + (208 - 45) * p)},${Math.round(70 + (127 - 70) * p)}`;
   const grant = () => {
-    done = true; rn.set("color", "255,225,150"); rn.set("speed", 5);
-    const d = new Date(), f = d.toLocaleString("en-GB", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(",", "");
-    $(".cur").remove(); hint.textContent = "";
-    $("#boot-msg").innerHTML = `\n\nLast login: ${esc(f)} ${d.getFullYear()} from 10.0.0.1\n<span class="u">root@pueyo-lab</span>:<span class="p">~</span># <span class="cur">█</span>`;
-    spawnShards(30);
-    setTimeout(() => { shatter(); b.classList.add("flood"); }, 650);
-    setTimeout(close, 2300);
+    done = true; motd = true; hint.textContent = ""; drawOff(); compose();
+    rn.set("color", "53,208,127"); rn.set("speed", 5); glow.style.opacity = 1; glow.style.transform = "scale(1.6)";
+    setTimeout(() => { b.classList.add("flood"); detach(total - cursor, 700); }, 450);
+    setTimeout(close, 2600);
   };
-  const push = d => { if (done) return; n = Math.max(0, Math.min(N, n + d)); paint(); lit(d > 0 ? d : 0); if (n === N) grant(); };
+  const push = d => {
+    if (done) return; n = Math.max(0, Math.min(N, n + d)); const p = n / N;
+    rn.set("speed", 1.6 + 3 * p); rn.set("color", rainColor(p)); glow.style.opacity = (p * .9).toFixed(2); glow.style.transform = `scale(${(.35 + p * .9).toFixed(2)})`;
+    drawOff(); if (d > 0) detach(Math.round(total * .055 * d)); else compose();
+    if (n === N) grant();
+  };
   addEventListener("wheel", e => { if (done || !$("#boot")) return; e.preventDefault(); acc += e.deltaY * (e.deltaMode === 1 ? 33 : 1); const k = Math.trunc(acc / 100); if (k) { acc -= k * 100; push(k); } }, { passive: false });
   addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
   addEventListener("touchmove", e => { if (ty === null || done) return; const y = e.touches[0].clientY; const d = ty - y; if (Math.abs(d) > 24) { push(d > 0 ? 1 : -1); ty = y; } }, { passive: true });
   addEventListener("keydown", e => { if (!$("#boot")) return; if (e.key === "Escape") close(); else if (["ArrowDown", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); push(1); } else if (e.key === "ArrowUp") push(-1); });
   $("#boot-skip").addEventListener("click", close);
-  paint();
+  const start = () => { drawOff(); compose(); };
+  start(); if (document.fonts && document.fonts.load) document.fonts.load(FONT).then(() => { if (!done) { drawOff(); compose(); } }).catch(() => {});
   return true;
 }
 
-let bg; function startBg() { if (bg || matchMedia("(prefers-reduced-motion: reduce)").matches) return; bg = startRain($("#bg-rain"), { speed: 1.3, alpha: .07, logs: false, size: 18 }); }
+let bg; function startBg() { if (bg || matchMedia("(prefers-reduced-motion: reduce)").matches) return; bg = startRain($("#bg-rain"), { speed: 1.3, alpha: .07, logs: false, size: 18, fps: 24 }); }
 render();
 if (!boot()) typeTerm();
