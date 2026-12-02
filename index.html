@@ -6,28 +6,46 @@
 <title>pueyoo0 · Aspirante a Red Team</title>
 <meta name="description" content="Estudiante de ASIR con rumbo al red team: pentesting, Active Directory y desarrollo de malware en laboratorio.">
 <meta name="theme-color" content="#0b0b0e">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="pueyoo0 · Aspirante a Red Team">
+<meta property="og:description" content="Estudiante de ASIR con rumbo al red team: pentesting, Active Directory y desarrollo de malware en laboratorio.">
+<meta property="og:url" content="https://pueyoo0.github.io/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0b0e'/%3E%3Cpath d='M14 20l16 12-16 12' fill='none' stroke='%23ff2d46' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 46h18' stroke='%23e9e9ef' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Ubuntu+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
 
-<div id="boot" role="dialog" aria-label="login">
+<!-- Intro: login de root que se deshace en píxeles -->
+<div id="boot" role="dialog" aria-label="Login">
   <canvas id="boot-rain" aria-hidden="true"></canvas>
-  <div id="boot-glow" aria-hidden="true"></div>
   <div class="boot-col">
-    <canvas id="boot-term" aria-hidden="true"></canvas>
-    <p class="boot-hint" id="boot-hint"></p>
+    <div class="boot-stage">
+      <canvas id="boot-term" aria-hidden="true"></canvas>
+      <div id="boot-beam" aria-hidden="true"></div>
+    </div>
+    <div class="boot-hint" id="boot-hint" aria-hidden="true">
+      <svg class="mouse" viewBox="0 0 18 28" aria-hidden="true"><rect x="1" y="1" width="16" height="26" rx="8"/><circle cx="9" cy="8" r="2"/></svg>
+      <span id="boot-hint-text"></span>
+    </div>
   </div>
   <canvas id="boot-fx" aria-hidden="true"></canvas>
-  <div id="boot-access" aria-hidden="true">ACCESS GRANTED</div>
-  <div id="boot-flash" aria-hidden="true"></div>
+  <div id="boot-access" aria-hidden="true">
+    <div class="acc-band">
+      <span class="acc-label" id="acc-label"></span>
+      <strong class="acc-main" id="acc-main"></strong>
+      <span class="acc-sub" id="acc-sub"></span>
+    </div>
+  </div>
   <button id="boot-skip" type="button" data-i18n="skip">saltar [esc]</button>
 </div>
 <noscript><style>#boot{display:none}</style></noscript>
 
-<canvas id="bg-rain" aria-hidden="true"></canvas>
+<canvas id="bg-rain" class="off" aria-hidden="true"></canvas>
 
 <header class="nav">
   <a class="logo" href="#top"><span class="p">&gt;_</span> pueyoo0</a>
@@ -39,7 +57,10 @@
     <a href="#writeups" data-i18n="nav_writeups">Write-ups</a>
     <a href="#contacto" data-i18n="nav_contacto">Contacto</a>
   </nav>
-  <div class="lang"><button data-lang="es" class="on">ES</button><button data-lang="en">EN</button></div>
+  <div class="nav-r">
+    <button id="fx-toggle" class="fxbtn" type="button" aria-pressed="true">FX</button>
+    <div class="lang"><button data-lang="es" class="on">ES</button><button data-lang="en">EN</button></div>
+  </div>
 </header>
 
 <aside id="side" aria-label="Proyectos y write-ups">
@@ -52,15 +73,15 @@
 <main id="top">
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow"><span class="dot"></span><span data-i18n="eyebrow">Estudiante de ASIR · camino al red team</span></p>
-      <h1><span data-i18n="h1a">Pienso como un atacante,</span><br><span class="red" data-i18n="h1b">trabajo como un sysadmin.</span></h1>
-      <p class="lead" data-i18n="lead">Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.</p>
-      <div class="cta">
+      <p class="eyebrow rise" style="--d:.05s"><span data-i18n="eyebrow">Estudiante de ASIR · camino al red team</span></p>
+      <h1 class="rise" style="--d:.15s"><span data-i18n="h1a">Pienso como un atacante,</span><br><span class="red" data-i18n="h1b">trabajo como un sysadmin.</span></h1>
+      <p class="lead rise" style="--d:.28s" data-i18n="lead">Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.</p>
+      <div class="cta rise" style="--d:.4s">
         <a class="btn primary" href="#ruta" data-i18n="cta1">Ver mi ruta</a>
         <a class="btn" href="#contacto" data-i18n="cta2">Contactar</a>
       </div>
     </div>
-    <div class="term" aria-label="terminal">
+    <div class="term rise" style="--d:.5s" aria-label="terminal">
       <pre id="term-out"></pre>
     </div>
   </section>
@@ -79,8 +100,8 @@
   </section>
 
   <section id="arsenal">
-    <h2><span class="num">03</span> <span data-i18n="ars_t">Arsenal</span></h2>
-    <p class="sub" data-i18n="ars_s">Lo que uso hoy y lo que estoy aprendiendo. Sin barras de porcentaje: lo importante es lo que sé hacer.</p>
+    <h2><span class="num">03</span> <span data-i18n="ars_t">Herramientas y habilidades</span></h2>
+    <p class="sub" data-i18n="ars_s">Lo que uso hoy (relleno) y lo que estoy aprendiendo (punteado).</p>
     <div class="grid" id="tools"></div>
   </section>
 
@@ -99,7 +120,7 @@
 
   <section id="writeups">
     <h2><span class="num">06</span> <span data-i18n="wu_t">Write-ups</span></h2>
-    <p class="sub" data-i18n="wu_s">Máquinas y laboratorios explicados paso a paso: reconocimiento, acceso, escalada y lo que aprendí.</p>
+    <p class="sub" data-i18n="wu_s">Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.</p>
     <div class="cards" id="wu-list"></div>
   </section>
 

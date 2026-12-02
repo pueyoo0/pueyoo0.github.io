@@ -47,8 +47,8 @@ const CONFIG = {
 /* ============ TEXTOS (ES / EN) ============ */
 const I18N = {
   es: { nav_ruta:"Ruta", side_p:"Proyectos", side_w:"Write-ups", side_soon:"Próximamente",
-    nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]",
-    cer_t:"Certificaciones", cer_s:"Lo que ya tengo y lo que estoy preparando.", view_cert:"Ver certificado ↗", wu_t:"Write-ups", wu_s:"Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.", wu_soon:"Próximamente", wu_soon_t:"Mi primer write-up", wu_soon_d:"Aquí irán mis resoluciones de máquinas y laboratorios, con el método y los errores incluidos. Los iré publicando según avance en la ruta.", boot_hint:"rueda del ratón ↓ para introducir la contraseña · esc para saltar", boot_ok:"acceso concedido ✓",
+    nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]", boot_hint:"Desplaza la rueda para introducir la contraseña · Esc para saltar", boot_hint_touch:"Desliza hacia arriba para introducir la contraseña", acc_label:"Autenticación correcta", acc_sub:"root@pueyo-lab · sesión iniciada", fx_title:"Efectos visuales",
+    cer_t:"Certificaciones", cer_s:"Lo que ya tengo y lo que estoy preparando.", view_cert:"Ver certificado ↗", wu_t:"Write-ups", wu_s:"Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.", wu_soon:"Próximamente", wu_soon_t:"Mi primer write-up", wu_soon_d:"Aquí irán mis resoluciones de máquinas y laboratorios, con el método y los errores incluidos. Los iré publicando según avance en la ruta.", 
     eyebrow:"Estudiante de ASIR · camino al red team", h1a:"Pienso como un atacante,", h1b:"trabajo como un sysadmin.",
     lead:"Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.",
     cta1:"Ver mi ruta", cta2:"Contactar",
@@ -65,8 +65,8 @@ const I18N = {
     foot:"Todo lo que practico es en laboratorios propios o plataformas autorizadas.",
     st_done:"hecho", st_prog:"en curso", st_next:"siguiente", use:"uso", learn:"aprendiendo", go:"ver →" },
   en: { nav_ruta:"Path", side_p:"Projects", side_w:"Write-ups", side_soon:"Coming soon",
-    nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]",
-    cer_t:"Certifications", cer_s:"What I already have and what I am preparing.", view_cert:"View certificate ↗", wu_t:"Write-ups", wu_s:"Machines and labs explained step by step: recon, foothold, escalation and what I learned.", wu_soon:"Coming soon", wu_soon_t:"My first write-up", wu_soon_d:"My machine and lab solutions will go here, with the method and the mistakes included. I will publish them as I move along the path.", boot_hint:"scroll the mouse wheel ↓ to enter the password · esc to skip", boot_ok:"access granted ✓",
+    nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]", boot_hint:"Scroll the wheel to enter the password · Esc to skip", boot_hint_touch:"Swipe up to enter the password", acc_label:"Authentication successful", acc_sub:"root@pueyo-lab · session opened", fx_title:"Visual effects",
+    cer_t:"Certifications", cer_s:"What I already have and what I am preparing.", view_cert:"View certificate ↗", wu_t:"Write-ups", wu_s:"Machines and labs explained step by step: recon, foothold, escalation and what I learned.", wu_soon:"Coming soon", wu_soon_t:"My first write-up", wu_soon_d:"My machine and lab solutions will go here, with the method and the mistakes included. I will publish them as I move along the path.", 
     eyebrow:"ASIR student · heading to red team", h1a:"I think like an attacker,", h1b:"I work like a sysadmin.",
     lead:"I come from administering systems and networks. Now I learn to break them —always in my own labs and authorised platforms— to better understand how they are defended.",
     cta1:"See my path", cta2:"Get in touch",
@@ -84,18 +84,22 @@ const I18N = {
     st_done:"done", st_prog:"in progress", st_next:"next", use:"use", learn:"learning", go:"view →" }
 };
 
-/* ============ LÓGICA ============ */
-let lang = (localStorage.getItem("lang") || (navigator.language || "es").slice(0, 2));
+/* ============ UTILIDADES ============ */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let lang = localStorage.getItem("lang") || (navigator.language || "es").slice(0, 2);
 if (!I18N[lang]) lang = "es";
 const $ = (s, r = document) => r.querySelector(s);
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* ============ CONTENIDO ============ */
 function render() {
   const T = I18N[lang];
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(n => { const v = T[n.dataset.i18n]; if (v !== undefined) n.textContent = v; });
   document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  $("#fx-toggle").title = T.fx_title;
 
   const road = $("#road"); road.innerHTML = "";
   CONFIG.roadmap.forEach((r, i) => {
@@ -106,8 +110,7 @@ function render() {
 
   const tools = $("#tools"); tools.innerHTML = "";
   CONFIG.tools.forEach(g => {
-    const d = el("div", "tool", `<h3>${esc(g.cat)}</h3>`);
-    const tags = el("div", "tags");
+    const d = el("div", "tool", `<h3>${esc(g.cat)}</h3>`), tags = el("div", "tags");
     g.use.forEach(x => tags.appendChild(el("span", "tag", esc(x))));
     g.learn.forEach(x => tags.appendChild(el("span", "tag learn", esc(x))));
     d.appendChild(tags); tools.appendChild(d);
@@ -130,16 +133,15 @@ function render() {
   });
 
   const sp = $("#side-projects"); sp.innerHTML = "";
-  CONFIG.projects.forEach(p => { const li = el("li"); const a = el("a", "", esc(p[lang].t)); a.href = "#proyectos"; li.appendChild(a); sp.appendChild(li); });
+  CONFIG.projects.forEach(p => { const li = el("li"), a = el("a", "", esc(p[lang].t)); a.href = "#proyectos"; li.appendChild(a); sp.appendChild(li); });
   const sw = $("#side-wu"); sw.innerHTML = "";
   if (!CONFIG.writeups.length) sw.appendChild(el("li", "empty", esc(T.side_soon)));
-  CONFIG.writeups.forEach(w => { const li = el("li"); const a = el("a", "", esc(w.title)); a.href = w.link || "#writeups"; if (w.link) { a.target = "_blank"; a.rel = "noopener noreferrer"; } li.appendChild(a); sw.appendChild(li); });
+  CONFIG.writeups.forEach(w => { const li = el("li"), a = el("a", "", esc(w.title)); a.href = w.link || "#writeups"; if (w.link) { a.target = "_blank"; a.rel = "noopener noreferrer"; } li.appendChild(a); sw.appendChild(li); });
 
   const pr = $("#projects"); pr.innerHTML = "";
   CONFIG.projects.forEach(p => {
-    const x = p[lang];
-    const c = el("article", "card", `<span class="st">${esc(x.s)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>`);
-    if (p.link) c.appendChild(el("a", "go", `<span>${T.go}</span>`)).href = p.link;
+    const x = p[lang], c = el("article", "card", `<span class="st">${esc(x.s)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>`);
+    if (p.link) { const a = el("a", "go", `<span>${T.go}</span>`); a.href = p.link; c.appendChild(a); }
     pr.appendChild(c);
   });
 
@@ -150,21 +152,12 @@ function render() {
   $("#year").textContent = new Date().getFullYear();
 }
 
-document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; localStorage.setItem("lang", lang); render(); typeTerm(true); }));
-
-/* terminal del hero */
+/* terminal del hero (prompt de consola) */
 let termTimer;
 function typeTerm(instant) {
-  const out = $("#term-out"); clearTimeout(termTimer);
-  const es = lang === "es";
-  const lines = [
-    ["p", "whoami"], ["", "pueyo"],
-    ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"],
-    ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CRTO  CRTL  MalDev"],
-    ["p", ""]
-  ];
-  out.innerHTML = "";
-  let i = 0;
+  const out = $("#term-out"), es = lang === "es"; clearTimeout(termTimer);
+  const lines = [["p", "whoami"], ["", "pueyo"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CRTO  CRTL  MalDev"], ["p", ""]];
+  out.innerHTML = ""; let i = 0;
   const step = () => {
     if (i >= lines.length) return;
     const [c, t] = lines[i++];
@@ -174,144 +167,249 @@ function typeTerm(instant) {
   step();
 }
 
-/* lluvia de letras estilo terminal (canvas) */
-const CH = "0123456789abcdef{}[]<>/\\|$#%&*=+-_:;.~".split("");
-const LINES = ["nmap -sV -p- 10.10.10.5", "PORT     STATE SERVICE", "22/tcp   open  ssh", "445/tcp  open  microsoft-ds", "3389/tcp filtered ms-wbt-server", "[+] valid credentials found", "whoami /priv", "SeImpersonatePrivilege  Enabled", "lsass.exe  pid 672", "ssh root@10.0.0.7", "sha256: 9be302ff7ed8dcad748291f6", "bloodhound-python -d lab.local", "[*] enumerating domain controllers", "msf6 > use exploit/multi/handler", "ffuf -u http://lab/FUZZ -w common.txt", "[-] access denied", "tcpdump -i eth0 port 53", "Kerberos: TGT request ok", "[ OK ] payload staged (lab only)"];
+/* ============ LLUVIA DE LETRAS (canvas ligero) ============ */
+const RAIN_CH = "0123456789abcdef{}[]<>/\\|$#%&*=+-_:;.~".split("");
+const RED = "255,45,70", GREEN = "77,255,166";
 function startRain(canvas, o = {}) {
-  const ctx = canvas.getContext("2d"); let W, H, rows, drops, lastc = [], lines = [], raf, last = 0, run = true;
-  const FS = o.size || 16, CW = Math.round((o.size || 16) * .62), base = o.color || "255,45,70";
-  let lctx = null, lcv = null;
-  if (o.logs !== false) { lcv = document.createElement("canvas"); lcv.setAttribute("aria-hidden", "true"); lcv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; canvas.after(lcv); lctx = lcv.getContext("2d"); }
-  const MS = 1000 / (o.fps || 30);
-  const st = { speed: o.speed || 1, color: base, logs: o.logs !== false, alpha: o.alpha || .09 };
-  const resize = () => { W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; if (lcv) { lcv.width = W; lcv.height = H; } rows = Math.ceil(H / FS); drops = Array.from({ length: rows }, () => Math.random() * -50); ctx.fillStyle = "#050507"; ctx.fillRect(0, 0, W, H); };
-  resize(); addEventListener("resize", resize);
-  const spawn = () => { lines.push({ t: LINES[Math.floor(Math.random() * LINES.length)], x: Math.random() * Math.max(10, W - 320), y: H + 10, v: .35 + Math.random() * .7, a: .25 + Math.random() * .4 }); };
+  const ctx = canvas.getContext("2d");
+  const FS = o.size || 16, CW = Math.round(FS * .62), MS = 1000 / (o.fps || 30);
+  const st = { speed: o.speed || 1, alpha: o.alpha || .09, head: o.head ?? .85, mix: o.mix || 0 };
+  let W = 0, H = 0, rows = 0, drops = [], lastc = [], raf = 0, last = 0, run = true, prevTs = 0; const hist = [];
+  const resize = () => {
+    W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; rows = Math.ceil(H / FS);
+    drops = Array.from({ length: rows }, () => Math.random() * (W / CW) * .9); lastc = [];
+    ctx.fillStyle = "#050507"; ctx.fillRect(0, 0, W, H);
+  };
   const step = () => {
     ctx.fillStyle = `rgba(5,5,7,${st.alpha})`; ctx.fillRect(0, 0, W, H);
     ctx.font = FS + "px JetBrains Mono, monospace";
     for (let i = 0; i < rows; i++) {
       const cell = Math.floor(drops[i]), x = cell * CW;
-      if (cell > 0 && cell !== lastc[i]) { ctx.fillStyle = Math.random() > .93 ? "rgba(255,255,255,.9)" : `rgba(${st.color},.85)`; ctx.fillText(CH[Math.floor(Math.random() * CH.length)], x, i * FS + FS); }
+      if (cell > 0 && cell !== lastc[i]) {
+        ctx.fillStyle = Math.random() > .94 ? `rgba(255,255,255,${st.head * .8})` : `rgba(${Math.random() < st.mix ? GREEN : (o.color || RED)},${st.head})`;
+        ctx.fillText(RAIN_CH[Math.floor(Math.random() * RAIN_CH.length)], x, i * FS + FS);
+      }
       lastc[i] = cell;
       drops[i] += st.speed * (.18 + (i % 7) / 22);
       if (x > W && Math.random() > .975) drops[i] = Math.random() * -20;
     }
-    if (lctx) {
-      if (Math.random() < .06 * st.speed && lines.length < 14) spawn();
-      lctx.clearRect(0, 0, W, H); lctx.font = "13px JetBrains Mono, monospace";
-      lines = lines.filter(l => l.y > -20);
-      lines.forEach(l => { l.y -= l.v * st.speed * 1.6; lctx.fillStyle = `rgba(200,200,215,${l.a * .6})`; lctx.fillText(l.t, l.x, l.y); });
-    }
   };
+  const stop = () => { run = false; cancelAnimationFrame(raf); removeEventListener("resize", resize); };
   const frame = ts => {
     if (!run) return; raf = requestAnimationFrame(frame);
-    if (document.hidden || ts - last < MS) return; last = ts; step();
+    if (document.hidden) { prevTs = 0; return; }
+    if (prevTs) { const d = ts - prevTs; if (d < 300) { hist.push(d); if (hist.length > 90) hist.shift(); } } prevTs = ts;
+    /* regulador: si el equipo no puede con ello (menos de ~20 fps sostenidos), se apaga solo */
+    if (o.onSlow && hist.length >= 90 && hist.reduce((a, b) => a + b, 0) / hist.length > 50) { stop(); o.onSlow(); return; }
+    if (ts - last < MS) return; last = ts; step();
   };
+  resize(); addEventListener("resize", resize);
   drops = drops.map(() => Math.random() * (W / CW) * .9);
   for (let k = 0; k < 90; k++) step();
-  for (let k = 0; k < 6; k++) { spawn(); lines[lines.length - 1].y = Math.random() * H; }
   raf = requestAnimationFrame(frame);
-  return { set: (k, v) => { st[k] = v; }, stop: () => { run = false; cancelAnimationFrame(raf); if (lcv) lcv.remove(); } };
+  return { set: (k, v) => { st[k] = v; }, stop };
 }
 
-/* panel izquierdo: aparece al terminar la animación */
-function showSide() { document.body.classList.add("ready"); }
+/* fondo de la web (se puede apagar con el botón FX) */
+let bg = null, fxOn = localStorage.getItem("fx") !== "0";
+function startFx() {
+  const cv = $("#bg-rain");
+  if (!fxOn || REDUCED || bg) return;
+  cv.classList.remove("off");
+  bg = startRain(cv, { speed: 1.1, alpha: .07, size: 18, fps: 24, head: .8, onSlow: () => { bg = null; setFx(false); } });
+}
+function stopFx() { if (bg) { bg.stop(); bg = null; } $("#bg-rain").classList.add("off"); }
+function setFx(on) {
+  fxOn = on; localStorage.setItem("fx", on ? "1" : "0");
+  $("#fx-toggle").setAttribute("aria-pressed", String(on));
+  on ? startFx() : stopFx();
+}
 
-/* login de root: la contraseña se escribe con la rueda; la terminal se deshace en píxeles que caen (solo decorativo) */
-function boot() {
+/* ============ INTRO: login de root que se deshace en píxeles ============ */
+function runIntro() {
   const b = $("#boot");
-  if (sessionStorage.getItem("booted") || location.search.includes("skip") || matchMedia("(prefers-reduced-motion: reduce)").matches) { b.remove(); startBg(); showSide(); return false; }
-  const T = I18N[lang], N = 12, hint = $("#boot-hint"), glow = $("#boot-glow"), dpr = Math.min(2, window.devicePixelRatio || 1);
-  let n = 0, acc = 0, done = false, ty = null, motd = false;
-  document.body.style.overflow = "hidden";
-  hint.textContent = T.boot_hint;
-  const rn = startRain($("#boot-rain"), { speed: 1.6, alpha: .12, logs: false, size: 18, fps: 30 });
+  if (!b || sessionStorage.getItem("booted") || /[?&]skip\b/.test(location.search) || REDUCED) { if (b) b.remove(); enterSite(); return; }
 
-  /* terminal dibujada en un canvas, partida en bloques */
-  const term = $("#boot-term"), W = Math.min(780, innerWidth - 32), H = W < 520 ? 170 : 190, small = W < 520;
-  term.width = W * dpr; term.height = H * dpr; term.style.width = W + "px"; term.style.height = H + "px";
-  const tctx = term.getContext("2d"), off = document.createElement("canvas"); off.width = term.width; off.height = term.height; const octx = off.getContext("2d");
-  const BS = Math.round(8 * dpr), cols = Math.ceil(term.width / BS), rows = Math.ceil(term.height / BS), total = cols * rows;
-  const gone = new Uint8Array(total), order = Array.from({ length: total }, (_, i) => i);
-  for (let i = total - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  let cursor = 0;
-  const FONT = `${(small ? 15 : 18) * dpr}px "Ubuntu Mono", ui-monospace, Menlo, monospace`;
-  const drawOff = () => {
-    octx.clearRect(0, 0, off.width, off.height); octx.fillStyle = "#0b0b0f"; octx.fillRect(0, 0, off.width, off.height);
-    octx.strokeStyle = "#2b2b2b"; octx.lineWidth = dpr; octx.strokeRect(dpr / 2, dpr / 2, off.width - dpr, off.height - dpr);
-    octx.font = FONT; octx.textBaseline = "alphabetic"; octx.fillStyle = "#e8e8e8";
-    const x = 28 * dpr, lh = (small ? 28 : 32) * dpr;
-    octx.fillText("pueyo-lab login: root", x, 44 * dpr);
-    const pwl = "Password: "; octx.fillText(pwl, x, 44 * dpr + lh);
-    let px = x + octx.measureText(pwl).width; octx.fillStyle = "#35d07f";
-    for (let i = 0; i < n; i++) { octx.beginPath(); octx.arc(px + 5 * dpr, 44 * dpr + lh - 5.5 * dpr, 4.2 * dpr, 0, 6.3); octx.fill(); px += 14 * dpr; }
-    if (!motd) { octx.fillStyle = "#e8e8e8"; octx.fillRect(px, 44 * dpr + lh - 15 * dpr, 9 * dpr, 18 * dpr); }
-    else {
-      octx.fillStyle = "#e8e8e8"; const y3 = 44 * dpr + lh * 2.6, d = new Date();
-      const f = d.toLocaleString("en-GB", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(",", "");
-      octx.fillText(`Last login: ${f} ${d.getFullYear()} from 10.0.0.1`, x, y3);
-      octx.fillStyle = "#8ae234"; octx.font = "bold " + FONT; const u = "root@pueyo-lab"; octx.fillText(u, x, y3 + lh);
-      let ux = x + octx.measureText(u).width; octx.fillStyle = "#e8e8e8"; octx.fillText(":", ux, y3 + lh); ux += octx.measureText(":").width;
-      octx.fillStyle = "#729fcf"; octx.fillText("~", ux, y3 + lh); ux += octx.measureText("~").width; octx.fillStyle = "#e8e8e8"; octx.fillText("# ", ux, y3 + lh);
-      octx.fillRect(ux + octx.measureText("# ").width, y3 + lh - 15 * dpr, 9 * dpr, 18 * dpr);
+  const T = I18N[lang], coarse = matchMedia("(pointer: coarse)").matches;
+  const N = 12;                                   /* vueltas de rueda que completan la contraseña */
+  const PANEL = "#0f131a", EDGE = "#2a3446", TXT = "#e6edf3", ACCC = "#4dffa6";
+  const FALL = ["#1d2635", "#3b4860", "#e6edf3", "#4dffa6"];   /* panel, borde, texto, verde */
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const term = $("#boot-term"), fx = $("#boot-fx"), beam = $("#boot-beam"), access = $("#boot-access"), hint = $("#boot-hint");
+  $("#boot-hint-text").textContent = coarse ? T.boot_hint_touch : T.boot_hint;
+  document.body.style.overflow = "hidden";
+  const under = [...document.querySelectorAll(".nav, #side, main, footer")]; under.forEach(n => { n.inert = true; });
+  const rn = startRain($("#boot-rain"), { speed: 1.5, alpha: .12, size: 18, fps: 30, head: .62, mix: 0 });
+
+  /* ---- terminal dibujada en un canvas y partida en bloques ---- */
+  const W = Math.min(760, innerWidth - 32), H = W < 520 ? 176 : 196, FPX = W < 520 ? 15 : 18, LH = W < 520 ? 28 : 32;
+  term.width = Math.round(W * dpr); term.height = Math.round(H * dpr); term.style.width = W + "px"; term.style.height = H + "px";
+  const tctx = term.getContext("2d"), off = document.createElement("canvas"); off.width = term.width; off.height = term.height;
+  const octx = off.getContext("2d");
+  const BS = Math.round(8 * dpr), S0 = BS / dpr, cols = Math.ceil(term.width / BS), rows = Math.ceil(term.height / BS), total = cols * rows;
+  const FONT = `${FPX * dpr}px "Ubuntu Mono", ui-monospace, Menlo, monospace`;
+
+  /* orden en que se desprenden los bloques: desde los bordes hacia dentro y el texto, el último */
+  const order = Array.from({ length: total }, (_, i) => i);
+  const key = new Float32Array(total);
+  for (let k = 0; k < total; k++) {
+    const bx = k % cols, by = (k / cols) | 0, ex = (bx + .5) / cols, ey = (by + .5) / rows;
+    const edge = 1 - Math.min(1, Math.min(ex, 1 - ex, ey, 1 - ey) * 5);
+    const px = (bx + .5) * S0, py = (by + .5) * S0, inText = px > 14 && px < 400 && py > 18 && py < 44 + LH + 18;
+    key[k] = Math.random() - edge * .55 + (inText ? 1.2 : 0);
+  }
+  order.sort((a, c) => key[a] - key[c]);
+
+  let n = 0, motd = false, curOn = true, popT = -1e9, popUntil = 0, phase = "type", cursor = 0;
+  const drawOff = (now = performance.now()) => {
+    octx.clearRect(0, 0, off.width, off.height);
+    octx.fillStyle = PANEL; octx.fillRect(0, 0, off.width, off.height);
+    const g = octx.createLinearGradient(0, 0, 0, off.height); g.addColorStop(0, "rgba(255,255,255,.05)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    octx.fillStyle = g; octx.fillRect(0, 0, off.width, off.height);
+    octx.strokeStyle = EDGE; octx.lineWidth = dpr; octx.strokeRect(dpr / 2, dpr / 2, off.width - dpr, off.height - dpr);
+    octx.font = FONT; octx.textBaseline = "alphabetic"; octx.fillStyle = TXT;
+    const x = 28 * dpr, y1 = 44 * dpr, y2 = y1 + LH * dpr;
+    octx.fillText("pueyo-lab login: root", x, y1);
+    const pw = "Password: "; octx.fillText(pw, x, y2);
+    let px = x + octx.measureText(pw).width; octx.fillStyle = ACCC;
+    for (let i = 0; i < n; i++) {
+      const age = i === n - 1 ? now - popT : 1e9, sc = age < 120 ? age / 120 * 1.3 : age < 240 ? 1.3 - (age - 120) / 120 * .3 : 1;
+      octx.beginPath(); octx.arc(px + 5.5 * dpr, y2 - 5.5 * dpr, 4.4 * dpr * Math.max(0, sc), 0, 6.2832); octx.fill(); px += 14 * dpr;
     }
+    if (!motd) { if (curOn) { octx.fillStyle = TXT; octx.fillRect(px + 1 * dpr, y2 - 15 * dpr, 9 * dpr, 18 * dpr); } return; }
+    const d = new Date(), f = d.toLocaleString("en-GB", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(",", "");
+    const y3 = y2 + LH * 1.7 * dpr, y4 = y3 + LH * dpr; octx.fillStyle = TXT; octx.fillText(`Last login: ${f} ${d.getFullYear()} from 10.0.0.1`, x, y3);
+    octx.font = "bold " + FONT; octx.fillStyle = "#8ae234"; const u = "root@pueyo-lab"; octx.fillText(u, x, y4);
+    let ux = x + octx.measureText(u).width; octx.fillStyle = TXT; octx.fillText(":", ux, y4); ux += octx.measureText(":").width;
+    octx.fillStyle = "#729fcf"; octx.fillText("~", ux, y4); ux += octx.measureText("~").width;
+    octx.fillStyle = TXT; octx.fillText("# ", ux, y4); ux += octx.measureText("# ").width; octx.fillRect(ux, y4 - 15 * dpr, 9 * dpr, 18 * dpr);
   };
+  const gone = new Int32Array(total); let ng = 0;
   const compose = () => {
     tctx.globalCompositeOperation = "source-over"; tctx.clearRect(0, 0, term.width, term.height); tctx.drawImage(off, 0, 0);
+    if (!ng) return;
     tctx.globalCompositeOperation = "destination-out"; tctx.beginPath();
-    for (let i = 0; i < cursor; i++) { const k = order[i]; tctx.rect((k % cols) * BS, Math.floor(k / cols) * BS, BS, BS); }
+    for (let i = 0; i < ng; i++) { const k = gone[i]; tctx.rect((k % cols) * BS, ((k / cols) | 0) * BS, BS, BS); }
     tctx.fill(); tctx.globalCompositeOperation = "source-over";
   };
 
-  /* píxeles que caen (un solo canvas, 4 colores para que sea ligero) */
-  const fx = $("#boot-fx"), fctx = fx.getContext("2d"); fx.width = innerWidth; fx.height = innerHeight;
-  const COLORS = ["#16171c", "#5c5d66", "#e8e8e8", "#35d07f"]; let parts = [], running = false;
-  const loop = () => {
-    fctx.clearRect(0, 0, fx.width, fx.height); const now = performance.now();
-    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (now >= p.t) { p.vy += .5; p.x += p.vx; p.y += p.vy; if (p.y > fx.height + 12) { parts[i] = parts[parts.length - 1]; parts.pop(); } } }
-    for (let c = 0; c < 4; c++) { fctx.fillStyle = COLORS[c]; for (let i = 0; i < parts.length; i++) { const p = parts[i]; if (p.c === c) fctx.fillRect(p.x, p.y, p.s, p.s); } }
-    if (parts.length) requestAnimationFrame(loop); else running = false;
-  };
-  const detach = (count, spread) => {
-    const img = octx.getImageData(0, 0, off.width, off.height).data, r = term.getBoundingClientRect(), s = BS / dpr, now = performance.now();
-    for (let k = 0; k < count && cursor < total; k++, cursor++) {
-      const idx = order[cursor], bx = idx % cols, by = Math.floor(idx / cols);
+  /* ---- píxeles que caen: un solo canvas, 4 colores, física con paso variable ---- */
+  const fctx = fx.getContext("2d");
+  const sizeFx = () => { fx.width = Math.round(innerWidth * dpr); fx.height = Math.round(innerHeight * dpr); fctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  sizeFx(); addEventListener("resize", sizeFx);
+  const PX = new Float32Array(total), PY = new Float32Array(total), VX = new Float32Array(total), VY = new Float32Array(total), PC = new Uint8Array(total);
+  let np = 0, sched = [], rp = 0, img = null, raf = 0, running = false, lastNow = 0;
+  const snapshot = () => { img = octx.getImageData(0, 0, off.width, off.height).data; };
+  const classify = (r, g, bl) => { const l = (r * 299 + g * 587 + bl * 114) / 1000; return (g > 150 && g > r + 40) ? 3 : l > 150 ? 2 : l > 38 ? 1 : 0; };
+  const schedule = (count, base, delayOf) => {
+    for (let j = 0; j < count && cursor < total; j++, cursor++) {
+      const k = order[cursor], bx = k % cols, by = (k / cols) | 0;
       const cx = Math.min(off.width - 1, bx * BS + (BS >> 1)), cy = Math.min(off.height - 1, by * BS + (BS >> 1)), o4 = (cy * off.width + cx) * 4;
-      const R = img[o4], G = img[o4 + 1], B = img[o4 + 2], lum = (R + G + B) / 3;
-      let c = lum < 30 ? 0 : lum < 120 ? 1 : (G > R + 40 ? 3 : 2); if (Math.random() < .1) c = 3;
-      parts.push({ x: r.left + bx * s, y: r.top + by * s, s: s - 1, vx: (Math.random() - .5) * 1.6, vy: Math.random() * 1.2, c, t: now + Math.random() * spread });
+      sched.push({ k, t: base + delayOf(bx, by), c: classify(img[o4], img[o4 + 1], img[o4 + 2]) });
     }
-    compose(); if (!running && parts.length) { running = true; requestAnimationFrame(loop); }
+    const tail = sched.splice(rp); tail.sort((a, c) => a.t - c.t); for (const s of tail) sched.push(s);
+  };
+  const loop = now => {
+    const dt = Math.min(2.5, (now - lastNow) / 16.667); lastNow = now;
+    const r = term.getBoundingClientRect(); let dirty = false;
+    while (rp < sched.length && sched[rp].t <= now) {
+      const s = sched[rp++], i = np++, bx = s.k % cols, by = (s.k / cols) | 0, hop = Math.random() < .45;
+      PX[i] = r.left + bx * S0; PY[i] = r.top + by * S0; VX[i] = (Math.random() - .5) * 1.5; VY[i] = hop ? -(.6 + Math.random() * 2.6) : Math.random() * .6;
+      PC[i] = Math.random() < .09 ? 3 : s.c; gone[ng++] = s.k; dirty = true;
+    }
+    if (now < popUntil) { drawOff(now); dirty = true; }
+    if (dirty) compose();
+    fctx.clearRect(0, 0, innerWidth, innerHeight);
+    const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], S = S0 - 1, floor = innerHeight + 12;
+    for (let i = np - 1; i >= 0; i--) {
+      VY[i] += .5 * dt; VX[i] += .012 * dt; PX[i] += VX[i] * dt; PY[i] += VY[i] * dt;
+      if (PY[i] > floor) { np--; if (i !== np) { PX[i] = PX[np]; PY[i] = PY[np]; VX[i] = VX[np]; VY[i] = VY[np]; PC[i] = PC[np]; } continue; }
+      paths[PC[i]].rect(PX[i], PY[i], S, S);
+    }
+    for (let c = 0; c < 4; c++) { fctx.fillStyle = FALL[c]; fctx.fill(paths[c]); }
+    if (rp < sched.length || np > 0 || now < popUntil) raf = requestAnimationFrame(loop); else running = false;
+  };
+  const wake = () => { if (!running) { running = true; lastNow = performance.now(); raf = requestAnimationFrame(loop); } };
+
+  /* ---- progreso: brillo de borde y lluvia que pasa de rojo a verde ---- */
+  const glow = p => {
+    term.style.boxShadow = `0 0 0 1px rgba(${RED},${((1 - p) * .3).toFixed(2)}), 0 0 0 1px rgba(${GREEN},${(p * .55).toFixed(2)}), 0 0 ${Math.round(18 + 62 * p)}px rgba(${RED},${((1 - p) * .16).toFixed(2)}), 0 0 ${Math.round(18 + 62 * p)}px rgba(${GREEN},${(p * .42).toFixed(2)})`;
   };
 
-  const close = () => {
-    if (done === "closed") return; done = "closed"; sessionStorage.setItem("booted", "1");
-    document.body.style.overflow = ""; b.classList.add("hide"); setTimeout(() => { rn.stop(); parts = []; b.remove(); }, 650); typeTerm(); startBg(); showSide();
+  /* ---- texto ACCESS GRANTED con efecto de descifrado ---- */
+  const scramble = (node, text, dur) => {
+    const pool = "!<>-_/[]{}=+*^?#0123456789", t0 = performance.now();
+    const f = now => {
+      const t = clamp((now - t0) / dur, 0, 1); let s = "";
+      for (let i = 0; i < text.length; i++) s += (text[i] === " " || t * text.length > i + Math.random() * 3) ? text[i] : pool[(Math.random() * pool.length) | 0];
+      node.textContent = t < 1 ? s : text; if (t < 1) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
   };
-  const rainColor = p => `${Math.round(255 + (53 - 255) * p)},${Math.round(45 + (208 - 45) * p)},${Math.round(70 + (127 - 70) * p)}`;
+
+  /* ---- fases ---- */
+  const timers = []; const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const ac = new AbortController();
+  const finish = () => {
+    if (phase === "done") return; phase = "done"; sessionStorage.setItem("booted", "1");
+    timers.forEach(clearTimeout); ac.abort(); document.body.style.overflow = ""; under.forEach(n => { n.inert = false; });
+    b.classList.add("hide"); enterSite();
+    setTimeout(() => { cancelAnimationFrame(raf); rn.stop(); removeEventListener("resize", sizeFx); clearInterval(blink); b.remove(); }, 900);
+  };
   const grant = () => {
-    done = true; motd = true; hint.textContent = ""; drawOff(); compose();
-    rn.set("color", "53,208,127"); rn.set("speed", 5); glow.style.opacity = 1; glow.style.transform = "scale(1.6)";
-    setTimeout(() => { b.classList.add("flood"); detach(total - cursor, 700); }, 450);
-    setTimeout(close, 2600);
+    phase = "grant"; hint.classList.add("off"); motd = true; drawOff(); compose();
+    rn.set("mix", 1); rn.set("speed", 3.2); glow(1);
+    later(() => {                                     /* el haz recorre la terminal y esta se deshace a su paso */
+      const t0 = performance.now(); snapshot();
+      beam.classList.add("go"); beam.style.transform = `translateX(${W}px)`;
+      schedule(total - cursor, t0, bx => (bx / cols) * 720 + Math.random() * 150); wake();
+    }, 600);
+    later(() => { beam.style.opacity = 0; term.style.transition = "box-shadow .6s ease"; term.style.boxShadow = "none"; access.classList.add("show"); scramble($("#acc-label"), T.acc_label.toUpperCase(), 500); scramble($("#acc-main"), "ACCESS GRANTED", 800); scramble($("#acc-sub"), T.acc_sub, 900); }, 1350);
+    later(finish, 3500);
   };
   const push = d => {
-    if (done) return; n = Math.max(0, Math.min(N, n + d)); const p = n / N;
-    rn.set("speed", 1.6 + 3 * p); rn.set("color", rainColor(p)); glow.style.opacity = (p * .9).toFixed(2); glow.style.transform = `scale(${(.35 + p * .9).toFixed(2)})`;
-    drawOff(); if (d > 0) detach(Math.round(total * .055 * d)); else compose();
+    if (phase !== "type") return;
+    const prev = n; n = clamp(n + d, 0, N); if (n === prev) return;
+    const p = n / N, now = performance.now();
+    rn.set("speed", 1.5 + 1.8 * p); rn.set("mix", p); glow(p);
+    if (d > 0) { popT = now; popUntil = now + 260; }
+    drawOff(now);
+    if (d > 0) { snapshot(); schedule(Math.round(total * .052 * d), now, () => Math.random() * 140); }
+    compose(); wake();
     if (n === N) grant();
   };
-  addEventListener("wheel", e => { if (done || !$("#boot")) return; e.preventDefault(); acc += e.deltaY * (e.deltaMode === 1 ? 33 : 1); const k = Math.trunc(acc / 100); if (k) { acc -= k * 100; push(k); } }, { passive: false });
-  addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
-  addEventListener("touchmove", e => { if (ty === null || done) return; const y = e.touches[0].clientY; const d = ty - y; if (Math.abs(d) > 24) { push(d > 0 ? 1 : -1); ty = y; } }, { passive: true });
-  addEventListener("keydown", e => { if (!$("#boot")) return; if (e.key === "Escape") close(); else if (["ArrowDown", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); push(1); } else if (e.key === "ArrowUp") push(-1); });
-  $("#boot-skip").addEventListener("click", close);
-  const start = () => { drawOff(); compose(); };
-  start(); if (document.fonts && document.fonts.load) document.fonts.load(FONT).then(() => { if (!done) { drawOff(); compose(); } }).catch(() => {});
-  return true;
+
+  /* ---- entradas: rueda, deslizar, teclado ---- */
+  let acc = 0, ty = null; const opt = { passive: false, signal: ac.signal }, pas = { passive: true, signal: ac.signal };
+  addEventListener("wheel", e => { if (phase !== "type") return; e.preventDefault(); acc += e.deltaY * (e.deltaMode === 1 ? 33 : 1); const k = Math.trunc(acc / 100); if (k) { acc -= k * 100; push(k); } }, opt);
+  addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, pas);
+  addEventListener("touchmove", e => { if (ty === null || phase !== "type") return; const y = e.touches[0].clientY, d = ty - y; if (Math.abs(d) > 24) { push(d > 0 ? 1 : -1); ty = y; } }, pas);
+  addEventListener("keydown", e => { if (e.key === "Escape") finish(); else if (e.target && e.target.id === "boot-skip") return; else if (["ArrowDown", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); push(1); } else if (e.key === "ArrowUp") push(-1); }, { signal: ac.signal });
+  $("#boot-skip").addEventListener("click", finish, { signal: ac.signal });
+
+  /* ---- arranque ---- */
+  const blink = setInterval(() => { if (phase === "type") { curOn = !curOn; drawOff(); compose(); } }, 530);
+  glow(0); drawOff(); compose();
+  if (document.fonts && document.fonts.load) document.fonts.load(FONT).then(() => { if (phase === "type") { drawOff(); compose(); } }).catch(() => {});
 }
 
-let bg; function startBg() { if (bg || matchMedia("(prefers-reduced-motion: reduce)").matches) return; bg = startRain($("#bg-rain"), { speed: 1.3, alpha: .07, logs: false, size: 18, fps: 24 }); }
+/* ============ WEB: entrada, revelado al hacer scroll, botones ============ */
+function enterSite() {
+  document.body.classList.add("ready");
+  typeTerm();
+  startFx();
+}
+function initReveal() {
+  const secs = document.querySelectorAll("main section:not(.hero)");
+  if (REDUCED || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: .05 });
+  secs.forEach(s => { s.classList.add("reveal"); io.observe(s); });
+}
+
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; localStorage.setItem("lang", lang); render(); typeTerm(true); }));
+$("#fx-toggle").addEventListener("click", () => setFx(!fxOn));
+$("#fx-toggle").setAttribute("aria-pressed", String(fxOn));
+
 render();
-if (!boot()) typeTerm();
+initReveal();
+runIntro();
