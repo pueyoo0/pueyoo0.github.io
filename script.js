@@ -220,18 +220,58 @@ function boot() {
   log.innerHTML = `pueyo-lab login: root\nPassword: <span id="pw"></span><span class="cur">█</span><span id="boot-msg"></span>`;
   const pw = $("#pw");
   const paint = () => { rn.set("speed", 1.6 + 3 * (n / N)); while (pw.children.length < n) pw.appendChild(el("i", "pd")); while (pw.children.length > n) pw.lastChild.remove(); };
+
+  /* efectos: grietas, trozos que caen y luz */
+  const wrap = $(".boot-wrap"), svg = $("#cracks"), rays = $("#boot-rays"), glow = $("#boot-glow");
+  const NS = "http://www.w3.org/2000/svg", cracks = [];
+  for (let k = 0; k < 10; k++) {
+    const ang = (k / 10) * Math.PI * 2 + Math.random() * .5; let x = 50 + (Math.random() - .5) * 10, y = 50 + (Math.random() - .5) * 14, d = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    for (let s = 0; s < 7; s++) { const a2 = ang + (Math.random() - .5) * .9; x += Math.cos(a2) * (9 + Math.random() * 9); y += Math.sin(a2) * (13 + Math.random() * 13); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+    const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("pathLength", "1"); p.style.strokeDasharray = "1"; p.style.strokeDashoffset = "1"; svg.appendChild(p); cracks.push(p);
+  }
+  const spawnShards = (count) => {
+    const r = wrap.getBoundingClientRect();
+    for (let i = 0; i < count; i++) {
+      const sz = 5 + Math.random() * 20, sh = el("div", "shard");
+      const edge = Math.random() < .55; const x = edge ? (Math.random() < .5 ? r.left : r.right - sz) : r.left + Math.random() * r.width, y = edge ? r.top + Math.random() * r.height : (Math.random() < .5 ? r.top : r.bottom - sz);
+      sh.style.cssText = `left:${x}px;top:${y}px;width:${sz}px;height:${sz * (.5 + Math.random())}px;clip-path:polygon(${Math.random() * 30}% 0,100% ${Math.random() * 40}%,${70 + Math.random() * 30}% 100%,0 ${60 + Math.random() * 40}%)`;
+      b.appendChild(sh);
+      const dur = 900 + Math.random() * 900, dx = (Math.random() - .5) * 120, dy = 180 + Math.random() * (innerHeight - y);
+      sh.animate([{ transform: "translate(0,0) rotate(0deg)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${(Math.random() - .5) * 540}deg)`, opacity: .15 }], { duration: dur, easing: "cubic-bezier(.45,0,.9,.55)", fill: "forwards" }).onfinish = () => sh.remove();
+    }
+  };
+  const lit = (grow) => {
+    const p = n / N; b.style.setProperty("--p", p.toFixed(3)); wrap.style.setProperty("--p", p.toFixed(3)); wrap.style.setProperty("--sh", (p * 5).toFixed(2));
+    rays.style.opacity = (p * .9).toFixed(2); glow.style.opacity = (p * .85).toFixed(2);
+    cracks.forEach((c, k) => { c.style.strokeDashoffset = Math.max(0, Math.min(1, 1 - (p * 11 - k * .9) / 1.6)).toFixed(3); });
+    if (grow > 0) spawnShards(2 + Math.round(p * 7) * grow);
+  };
+  const shatter = () => {
+    const r = wrap.getBoundingClientRect(), COLS = 9, ROWS = 5, cw = r.width / COLS, ch = r.height / ROWS;
+    for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++) {
+      const cell = el("div", "cell"), clone = wrap.cloneNode(true);
+      clone.style.cssText = `left:${-cc * cw}px;top:${-rr * ch}px;width:${r.width}px;height:${r.height}px;animation:none;box-shadow:none`;
+      cell.appendChild(clone); cell.style.cssText = `left:${r.left + cc * cw}px;top:${r.top + rr * ch}px;width:${cw + 1}px;height:${ch + 1}px`;
+      b.appendChild(cell);
+      const delay = Math.random() * 350 + (ROWS - rr) * 30, dur = 1000 + Math.random() * 900;
+      cell.animate([{ transform: "translate(0,0) rotate(0deg)", opacity: 1 }, { transform: `translate(${(Math.random() - .5) * 260}px,${innerHeight - r.top + 200 + Math.random() * 300}px) rotate(${(Math.random() - .5) * 220}deg)`, opacity: .1 }], { duration: dur, delay, easing: "cubic-bezier(.5,0,.9,.5)", fill: "both" });
+    }
+    wrap.style.visibility = "hidden"; $(".boot-hint").style.visibility = "hidden";
+  };
   const close = () => {
-    if (done) return; done = true; sessionStorage.setItem("booted", "1");
+    if (done === "closed") return; done = "closed"; sessionStorage.setItem("booted", "1");
     document.body.style.overflow = ""; b.classList.add("hide"); setTimeout(() => { rn.stop(); b.remove(); }, 650); typeTerm(); startBg();
   };
   const grant = () => {
-    done = true; b.classList.add("ok"); rn.set("color", "53,208,127"); rn.set("speed", 6);
+    done = true; rn.set("color", "255,225,150"); rn.set("speed", 5);
     const d = new Date(), f = d.toLocaleString("en-GB", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(",", "");
     $(".cur").remove(); hint.textContent = "";
     $("#boot-msg").innerHTML = `\n\nLast login: ${esc(f)} ${d.getFullYear()} from 10.0.0.1\n<span class="u">root@pueyo-lab</span>:<span class="p">~</span># <span class="cur">█</span>`;
-    setTimeout(() => { done = false; close(); }, 2000);
+    spawnShards(30);
+    setTimeout(() => { shatter(); b.classList.add("flood"); }, 650);
+    setTimeout(close, 2300);
   };
-  const push = d => { if (done) return; n = Math.max(0, Math.min(N, n + d)); paint(); if (n === N) grant(); };
+  const push = d => { if (done) return; n = Math.max(0, Math.min(N, n + d)); paint(); lit(d > 0 ? d : 0); if (n === N) grant(); };
   addEventListener("wheel", e => { if (done || !$("#boot")) return; e.preventDefault(); acc += e.deltaY * (e.deltaMode === 1 ? 33 : 1); const k = Math.trunc(acc / 100); if (k) { acc -= k * 100; push(k); } }, { passive: false });
   addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
   addEventListener("touchmove", e => { if (ty === null || done) return; const y = e.touches[0].clientY; const d = ty - y; if (Math.abs(d) > 24) { push(d > 0 ? 1 : -1); ty = y; } }, { passive: true });

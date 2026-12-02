@@ -15,10 +15,13 @@
 
 <div id="boot" role="dialog" aria-label="login">
   <canvas id="boot-rain" aria-hidden="true"></canvas>
+  <div id="boot-rays" aria-hidden="true"></div>
+  <div id="boot-glow" aria-hidden="true"></div>
   <div class="boot-col">
-    <div class="boot-wrap"><pre id="boot-log"></pre></div>
+    <div class="boot-wrap"><svg id="cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><pre id="boot-log"></pre></div>
     <p class="boot-hint" id="boot-hint"></p>
   </div>
+  <div id="boot-flash" aria-hidden="true"></div>
   <button id="boot-skip" type="button" data-i18n="skip">saltar [esc]</button>
 </div>
 <noscript><style>#boot{display:none}</style></noscript>
