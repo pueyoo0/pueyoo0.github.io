@@ -47,7 +47,7 @@ const CONFIG = {
 /* ============ TEXTOS (ES / EN) ============ */
 const I18N = {
   es: { nav_ruta:"Ruta", side_p:"Proyectos", side_w:"Write-ups", side_soon:"Próximamente",
-    nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]", boot_hint:"Desplaza la rueda para introducir la contraseña · Esc para saltar", boot_hint_touch:"Desliza hacia arriba para introducir la contraseña", acc_label:"Autenticación correcta", acc_sub:"root@pueyo-lab · sesión iniciada", fx_title:"Efectos visuales",
+    nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]", boot_hint:"Escribe cualquier contraseña y pulsa Enter · Esc para saltar", acc_label:"Autenticación correcta", acc_sub:"root@pueyoo0 · sesión iniciada", fx_title:"Efectos visuales",
     cer_t:"Certificaciones", cer_s:"Lo que ya tengo y lo que estoy preparando.", view_cert:"Ver certificado ↗", wu_t:"Write-ups", wu_s:"Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.", wu_soon:"Próximamente", wu_soon_t:"Mi primer write-up", wu_soon_d:"Aquí irán mis resoluciones de máquinas y laboratorios, con el método y los errores incluidos. Los iré publicando según avance en la ruta.", 
     eyebrow:"Estudiante de ASIR · camino al red team", h1a:"Pienso como un atacante,", h1b:"trabajo como un sysadmin.",
     lead:"Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.",
@@ -65,7 +65,7 @@ const I18N = {
     foot:"Todo lo que practico es en laboratorios propios o plataformas autorizadas.",
     st_done:"hecho", st_prog:"en curso", st_next:"siguiente", use:"uso", learn:"aprendiendo", go:"ver →" },
   en: { nav_ruta:"Path", side_p:"Projects", side_w:"Write-ups", side_soon:"Coming soon",
-    nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]", boot_hint:"Scroll the wheel to enter the password · Esc to skip", boot_hint_touch:"Swipe up to enter the password", acc_label:"Authentication successful", acc_sub:"root@pueyo-lab · session opened", fx_title:"Visual effects",
+    nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]", boot_hint:"Type any password and press Enter · Esc to skip", acc_label:"Authentication successful", acc_sub:"root@pueyoo0 · session opened", fx_title:"Visual effects",
     cer_t:"Certifications", cer_s:"What I already have and what I am preparing.", view_cert:"View certificate ↗", wu_t:"Write-ups", wu_s:"Machines and labs explained step by step: recon, foothold, escalation and what I learned.", wu_soon:"Coming soon", wu_soon_t:"My first write-up", wu_soon_d:"My machine and lab solutions will go here, with the method and the mistakes included. I will publish them as I move along the path.", 
     eyebrow:"ASIR student · heading to red team", h1a:"I think like an attacker,", h1b:"I work like a sysadmin.",
     lead:"I come from administering systems and networks. Now I learn to break them —always in my own labs and authorised platforms— to better understand how they are defended.",
@@ -86,7 +86,9 @@ const I18N = {
 
 /* ============ UTILIDADES ============ */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let lang = localStorage.getItem("lang") || (navigator.language || "es").slice(0, 2);
+const mkStore = n => { let st = null; try { st = window[n]; } catch (e) {} return { get: k => { try { return st.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { st.setItem(k, v); } catch (e) {} } }; };
+const store = mkStore("localStorage"), tab = mkStore("sessionStorage");
+let lang = store.get("lang") || (navigator.language || "es").slice(0, 2);
 if (!I18N[lang]) lang = "es";
 const $ = (s, r = document) => r.querySelector(s);
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
@@ -156,12 +158,13 @@ function render() {
 let termTimer;
 function typeTerm(instant) {
   const out = $("#term-out"), es = lang === "es"; clearTimeout(termTimer);
-  const lines = [["p", "whoami"], ["", "pueyo"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CRTO  CRTL  MalDev"], ["p", ""]];
+  const PS = '<span class="u">root@pueyoo0</span>:<span class="p">~</span># ';
+  const lines = [["p", "whoami"], ["", "root"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CRTO  CRTL  MalDev"], ["p", ""]];
   out.innerHTML = ""; let i = 0;
   const step = () => {
     if (i >= lines.length) return;
     const [c, t] = lines[i++];
-    out.innerHTML += (c === "p" ? `<span class="u">pueyo@pueyo-lab</span>:<span class="p">~</span>$ ${esc(t)}${t ? "" : '<span class="cur">█</span>'}` : esc(t)) + "\n";
+    out.innerHTML += (c === "p" ? `${PS}${esc(t)}${t ? "" : '<span class="cur">█</span>'}` : esc(t)) + "\n";
     termTimer = setTimeout(step, instant ? 0 : 380);
   };
   step();
@@ -172,9 +175,10 @@ const RAIN_CH = "0123456789abcdef{}[]<>/\\|$#%&*=+-_:;.~".split("");
 const RED = "255,45,70", GREEN = "77,255,166";
 function startRain(canvas, o = {}) {
   const ctx = canvas.getContext("2d");
-  const FS = o.size || 16, CW = Math.round(FS * .62), MS = 1000 / (o.fps || 30);
+  const FS = o.size || 16, CW = Math.round(FS * .62), MS = 1000 / (o.fps || 30), R = 120;
   const st = { speed: o.speed || 1, alpha: o.alpha || .09, head: o.head ?? .85, mix: o.mix || 0 };
-  let W = 0, H = 0, rows = 0, drops = [], lastc = [], raf = 0, last = 0, run = true, prevTs = 0; const hist = [];
+  let W = 0, H = 0, rows = 0, drops = [], lastc = [], raf = 0, last = 0, run = true, prevTs = 0, mx = -1e4, my = -1e4, mt = -1e9; const hist = [];
+  const onMove = e => { mx = e.clientX; my = e.clientY; mt = performance.now(); };
   const resize = () => {
     W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; rows = Math.ceil(H / FS);
     drops = Array.from({ length: rows }, () => Math.random() * (W / CW) * .9); lastc = [];
@@ -183,18 +187,25 @@ function startRain(canvas, o = {}) {
   const step = () => {
     ctx.fillStyle = `rgba(5,5,7,${st.alpha})`; ctx.fillRect(0, 0, W, H);
     ctx.font = FS + "px JetBrains Mono, monospace";
+    const lit = o.pointer && performance.now() - mt < 1800;      /* el cursor se movió hace poco */
     for (let i = 0; i < rows; i++) {
       const cell = Math.floor(drops[i]), x = cell * CW;
       if (cell > 0 && cell !== lastc[i]) {
-        ctx.fillStyle = Math.random() > .94 ? `rgba(255,255,255,${st.head * .8})` : `rgba(${Math.random() < st.mix ? GREEN : (o.color || RED)},${st.head})`;
+        const dx = x - mx, dy = i * FS + FS - my;
+        ctx.fillStyle = lit && dx * dx + dy * dy < R * R ? `rgba(${GREEN},.95)` : Math.random() > .94 ? `rgba(255,255,255,${st.head * .8})` : `rgba(${Math.random() < st.mix ? GREEN : (o.color || RED)},${st.head})`;
         ctx.fillText(RAIN_CH[Math.floor(Math.random() * RAIN_CH.length)], x, i * FS + FS);
       }
       lastc[i] = cell;
       drops[i] += st.speed * (.18 + (i % 7) / 22);
       if (x > W && Math.random() > .975) drops[i] = Math.random() * -20;
     }
+    if (lit) for (let k = 0; k < 3; k++) {                       /* chispas: letras que aparecen bajo el cursor */
+      const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * R;
+      ctx.fillStyle = Math.random() < .25 ? `rgba(255,255,255,${(1 - r / R * .5).toFixed(2)})` : `rgba(${GREEN},${(1 - r / R * .6).toFixed(2)})`;
+      ctx.fillText(RAIN_CH[(Math.random() * RAIN_CH.length) | 0], Math.floor((mx + Math.cos(a) * r) / CW) * CW, Math.floor((my + Math.sin(a) * r) / FS) * FS + FS);
+    }
   };
-  const stop = () => { run = false; cancelAnimationFrame(raf); removeEventListener("resize", resize); };
+  const stop = () => { run = false; cancelAnimationFrame(raf); removeEventListener("resize", resize); removeEventListener("pointermove", onMove); };
   const frame = ts => {
     if (!run) return; raf = requestAnimationFrame(frame);
     if (document.hidden) { prevTs = 0; return; }
@@ -204,14 +215,15 @@ function startRain(canvas, o = {}) {
     if (ts - last < MS) return; last = ts; step();
   };
   resize(); addEventListener("resize", resize);
+  if (o.pointer) addEventListener("pointermove", onMove, { passive: true });
   drops = drops.map(() => Math.random() * (W / CW) * .9);
-  for (let k = 0; k < 90; k++) step();
+  for (let k = 0; k < (o.warm || 40); k++) step();
   raf = requestAnimationFrame(frame);
   return { set: (k, v) => { st[k] = v; }, stop };
 }
 
 /* fondo de la web (se puede apagar con el botón FX) */
-let bg = null, fxOn = localStorage.getItem("fx") !== "0";
+let bg = null, fxOn = store.get("fx") !== "0";
 function startFx() {
   const cv = $("#bg-rain");
   if (!fxOn || REDUCED || bg) return;
@@ -220,193 +232,176 @@ function startFx() {
 }
 function stopFx() { if (bg) { bg.stop(); bg = null; } $("#bg-rain").classList.add("off"); }
 function setFx(on) {
-  fxOn = on; localStorage.setItem("fx", on ? "1" : "0");
+  fxOn = on; store.set("fx", on ? "1" : "0");
   $("#fx-toggle").setAttribute("aria-pressed", String(on));
   on ? startFx() : stopFx();
 }
 
-/* ============ INTRO: login de root que se deshace en píxeles ============ */
+/* ============ TEXTO QUE SE DESCIFRA (títulos al entrar y al llegar a cada sección) ============ */
+function scramble(node, text, dur, key) {
+  if (REDUCED) { node.textContent = text; return; }
+  const pool = "!<>-_/[]{}=+*^?#", t0 = performance.now();
+  const f = now => {
+    const t = clamp((now - t0) / dur, 0, 1); let s = "";
+    for (let i = 0; i < text.length; i++) s += (text[i] === " " || t * text.length > i + Math.random() * 3) ? text[i] : pool[(Math.random() * pool.length) | 0];
+    node.textContent = t < 1 ? s : ((key && I18N[lang][key]) || text);
+    if (t < 1) requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
+const decrypt = (node, dur = 650) => scramble(node, I18N[lang][node.dataset.i18n] || node.textContent, dur, node.dataset.i18n);
+
+/* ============ INTRO: conexión SSH como root; la terminal acaba convertida en la del inicio ============ */
+const FPRINT = "SHA256:Hq3vN7xT2kPz9RmWc1YbLd5sJu8AoEi4GfXeV0nKtQw";
+const ctime = d => {
+  const D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], p = n => String(n).padStart(2, "0");
+  return `${D[d.getDay()]} ${M[d.getMonth()]} ${String(d.getDate()).padStart(2, " ")} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${d.getFullYear()}`;
+};
+
 function runIntro() {
-  const b = $("#boot");
-  if (!b || sessionStorage.getItem("booted") || /[?&]skip\b/.test(location.search) || REDUCED) { if (b) b.remove(); enterSite(); return; }
+  const b = $("#boot"), qs = location.search, force = (qs.match(/[?&]intro=(full|quick)\b/) || [])[1];
+  /* sin intro: ?skip=1, "reducir movimiento" o ya vista en esta pestaña (?intro=full|quick la fuerza para probar) */
+  if (!b || /[?&]skip\b/.test(qs) || REDUCED || (!force && tab.get("booted"))) { if (b) b.remove(); enterSite(); return; }
 
   const T = I18N[lang], coarse = matchMedia("(pointer: coarse)").matches;
-  const N = 12;                                   /* vueltas de rueda que completan la contraseña */
-  const PANEL = "#0f131a", EDGE = "#2a3446", TXT = "#e6edf3", ACCC = "#4dffa6";
-  const FALL = ["#1d2635", "#3b4860", "#e6edf3", "#4dffa6"];   /* panel, borde, texto, verde */
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const term = $("#boot-term"), fx = $("#boot-fx"), beam = $("#boot-beam"), access = $("#boot-access"), hint = $("#boot-hint");
-  $("#boot-hint-text").textContent = coarse ? T.boot_hint_touch : T.boot_hint;
+  const prev = new Date(store.get("lastVisit") || NaN), seen = !isNaN(prev), quick = force ? force === "quick" : seen;   /* quien vuelve ve la versión de 1 s */
+  const term = $("#boot-term"), out = $("#boot-out"), hint = $("#boot-hint"), access = $("#boot-access"), hero = $("#hero-term");
+  b.classList.toggle("quick", quick);
+  $("#boot-hint-text").textContent = T.boot_hint;
   document.body.style.overflow = "hidden";
   const under = [...document.querySelectorAll(".nav, #side, main, footer")]; under.forEach(n => { n.inert = true; });
-  const rn = startRain($("#boot-rain"), { speed: 1.5, alpha: .12, size: 18, fps: 30, head: .62, mix: 0 });
+  hero.classList.add("wait");
+  const rn = startRain($("#boot-rain"), { speed: 1.5, alpha: .12, size: 18, fps: 30, head: .62, mix: 0, pointer: true });
 
-  /* ---- terminal dibujada en un canvas y partida en bloques ---- */
-  const W = Math.min(760, innerWidth - 32), H = W < 520 ? 176 : 196, FPX = W < 520 ? 15 : 18, LH = W < 520 ? 28 : 32;
-  term.width = Math.round(W * dpr); term.height = Math.round(H * dpr); term.style.width = W + "px"; term.style.height = H + "px";
-  const tctx = term.getContext("2d"), off = document.createElement("canvas"); off.width = term.width; off.height = term.height;
-  const octx = off.getContext("2d");
-  const BS = Math.round(8 * dpr), S0 = BS / dpr, cols = Math.ceil(term.width / BS), rows = Math.ceil(term.height / BS), total = cols * rows;
-  const FONT = `${FPX * dpr}px "Ubuntu Mono", ui-monospace, Menlo, monospace`;
+  const PS_LOCAL = '<span class="u">guest@web</span>:<span class="p">~</span>$ ', PS_ROOT = '<span class="u">root@pueyoo0</span>:<span class="p">~</span># ';
+  let phase = "boot", line = null, cursor = null, dots = 0, auto = false, pw = null, ask = null, idle = 0;
+  const timers = [], sleep = ms => new Promise(r => timers.push(setTimeout(r, ms))), later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
-  /* orden en que se desprenden los bloques: desde los bordes hacia dentro y el texto, el último */
-  const order = Array.from({ length: total }, (_, i) => i);
-  const key = new Float32Array(total);
-  for (let k = 0; k < total; k++) {
-    const bx = k % cols, by = (k / cols) | 0, ex = (bx + .5) / cols, ey = (by + .5) / rows;
-    const edge = 1 - Math.min(1, Math.min(ex, 1 - ex, ey, 1 - ey) * 5);
-    const px = (bx + .5) * S0, py = (by + .5) * S0, inText = px > 14 && px < 400 && py > 18 && py < 44 + LH + 18;
-    key[k] = Math.random() - edge * .55 + (inText ? 1.2 : 0);
-  }
-  order.sort((a, c) => key[a] - key[c]);
-
-  let n = 0, motd = false, curOn = true, popT = -1e9, popUntil = 0, phase = "type", cursor = 0;
-  const drawOff = (now = performance.now()) => {
-    octx.clearRect(0, 0, off.width, off.height);
-    octx.fillStyle = PANEL; octx.fillRect(0, 0, off.width, off.height);
-    const g = octx.createLinearGradient(0, 0, 0, off.height); g.addColorStop(0, "rgba(255,255,255,.05)"); g.addColorStop(1, "rgba(255,255,255,0)");
-    octx.fillStyle = g; octx.fillRect(0, 0, off.width, off.height);
-    octx.strokeStyle = EDGE; octx.lineWidth = dpr; octx.strokeRect(dpr / 2, dpr / 2, off.width - dpr, off.height - dpr);
-    octx.font = FONT; octx.textBaseline = "alphabetic"; octx.fillStyle = TXT;
-    const x = 28 * dpr, y1 = 44 * dpr, y2 = y1 + LH * dpr;
-    octx.fillText("pueyo-lab login: root", x, y1);
-    const pw = "Password: "; octx.fillText(pw, x, y2);
-    let px = x + octx.measureText(pw).width; octx.fillStyle = ACCC;
-    for (let i = 0; i < n; i++) {
-      const age = i === n - 1 ? now - popT : 1e9, sc = age < 120 ? age / 120 * 1.3 : age < 240 ? 1.3 - (age - 120) / 120 * .3 : 1;
-      octx.beginPath(); octx.arc(px + 5.5 * dpr, y2 - 5.5 * dpr, 4.4 * dpr * Math.max(0, sc), 0, 6.2832); octx.fill(); px += 14 * dpr;
-    }
-    if (!motd) { if (curOn) { octx.fillStyle = TXT; octx.fillRect(px + 1 * dpr, y2 - 15 * dpr, 9 * dpr, 18 * dpr); } return; }
-    const d = new Date(), f = d.toLocaleString("en-GB", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).replace(",", "");
-    const y3 = y2 + LH * 1.7 * dpr, y4 = y3 + LH * dpr; octx.fillStyle = TXT; octx.fillText(`Last login: ${f} ${d.getFullYear()} from 10.0.0.1`, x, y3);
-    octx.font = "bold " + FONT; octx.fillStyle = "#8ae234"; const u = "root@pueyo-lab"; octx.fillText(u, x, y4);
-    let ux = x + octx.measureText(u).width; octx.fillStyle = TXT; octx.fillText(":", ux, y4); ux += octx.measureText(":").width;
-    octx.fillStyle = "#729fcf"; octx.fillText("~", ux, y4); ux += octx.measureText("~").width;
-    octx.fillStyle = TXT; octx.fillText("# ", ux, y4); ux += octx.measureText("# ").width; octx.fillRect(ux, y4 - 15 * dpr, 9 * dpr, 18 * dpr);
-  };
-  const gone = new Int32Array(total); let ng = 0;
-  const compose = () => {
-    tctx.globalCompositeOperation = "source-over"; tctx.clearRect(0, 0, term.width, term.height); tctx.drawImage(off, 0, 0);
-    if (!ng) return;
-    tctx.globalCompositeOperation = "destination-out"; tctx.beginPath();
-    for (let i = 0; i < ng; i++) { const k = gone[i]; tctx.rect((k % cols) * BS, ((k / cols) | 0) * BS, BS, BS); }
-    tctx.fill(); tctx.globalCompositeOperation = "source-over";
-  };
-
-  /* ---- píxeles que caen: un solo canvas, 4 colores, física con paso variable ---- */
-  const fctx = fx.getContext("2d");
-  const sizeFx = () => { fx.width = Math.round(innerWidth * dpr); fx.height = Math.round(innerHeight * dpr); fctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  sizeFx(); addEventListener("resize", sizeFx);
-  const PX = new Float32Array(total), PY = new Float32Array(total), VX = new Float32Array(total), VY = new Float32Array(total), PC = new Uint8Array(total);
-  let np = 0, sched = [], rp = 0, img = null, raf = 0, running = false, lastNow = 0;
-  const snapshot = () => { img = octx.getImageData(0, 0, off.width, off.height).data; };
-  const classify = (r, g, bl) => { const l = (r * 299 + g * 587 + bl * 114) / 1000; return (g > 150 && g > r + 40) ? 3 : l > 150 ? 2 : l > 38 ? 1 : 0; };
-  const schedule = (count, base, delayOf) => {
-    for (let j = 0; j < count && cursor < total; j++, cursor++) {
-      const k = order[cursor], bx = k % cols, by = (k / cols) | 0;
-      const cx = Math.min(off.width - 1, bx * BS + (BS >> 1)), cy = Math.min(off.height - 1, by * BS + (BS >> 1)), o4 = (cy * off.width + cx) * 4;
-      sched.push({ k, t: base + delayOf(bx, by), c: classify(img[o4], img[o4 + 1], img[o4 + 2]) });
-    }
-    const tail = sched.splice(rp); tail.sort((a, c) => a.t - c.t); for (const s of tail) sched.push(s);
-  };
-  const loop = now => {
-    const dt = Math.min(2.5, (now - lastNow) / 16.667); lastNow = now;
-    const r = term.getBoundingClientRect(); let dirty = false;
-    while (rp < sched.length && sched[rp].t <= now) {
-      const s = sched[rp++], i = np++, bx = s.k % cols, by = (s.k / cols) | 0, hop = Math.random() < .45;
-      PX[i] = r.left + bx * S0; PY[i] = r.top + by * S0; VX[i] = (Math.random() - .5) * 1.5; VY[i] = hop ? -(.6 + Math.random() * 2.6) : Math.random() * .6;
-      PC[i] = Math.random() < .09 ? 3 : s.c; gone[ng++] = s.k; dirty = true;
-    }
-    if (now < popUntil) { drawOff(now); dirty = true; }
-    if (dirty) compose();
-    fctx.clearRect(0, 0, innerWidth, innerHeight);
-    const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], S = S0 - 1, floor = innerHeight + 12;
-    for (let i = np - 1; i >= 0; i--) {
-      VY[i] += .5 * dt; VX[i] += .012 * dt; PX[i] += VX[i] * dt; PY[i] += VY[i] * dt;
-      if (PY[i] > floor) { np--; if (i !== np) { PX[i] = PX[np]; PY[i] = PY[np]; VX[i] = VX[np]; VY[i] = VY[np]; PC[i] = PC[np]; } continue; }
-      paths[PC[i]].rect(PX[i], PY[i], S, S);
-    }
-    for (let c = 0; c < 4; c++) { fctx.fillStyle = FALL[c]; fctx.fill(paths[c]); }
-    if (rp < sched.length || np > 0 || now < popUntil) raf = requestAnimationFrame(loop); else running = false;
-  };
-  const wake = () => { if (!running) { running = true; lastNow = performance.now(); raf = requestAnimationFrame(loop); } };
-
-  /* ---- progreso: brillo de borde y lluvia que pasa de rojo a verde ---- */
-  const glow = p => {
+  /* ---- salida de la terminal ---- */
+  const add = html => { line = el("div", "ln", html || ""); out.appendChild(line); return line; };
+  const hideCursor = () => { if (cursor) { cursor.remove(); cursor = null; } };
+  const showCursor = () => { hideCursor(); cursor = el("span", "cur", "█"); line.appendChild(cursor); };
+  const typed = async (text, ms) => { const s = el("span"); line.insertBefore(s, cursor); for (const ch of text) { s.textContent += ch; await sleep(ms * (.6 + Math.random() * .8)); } };
+  const glow = p => {                                     /* borde rojo → verde según avanza la contraseña */
     term.style.boxShadow = `0 0 0 1px rgba(${RED},${((1 - p) * .3).toFixed(2)}), 0 0 0 1px rgba(${GREEN},${(p * .55).toFixed(2)}), 0 0 ${Math.round(18 + 62 * p)}px rgba(${RED},${((1 - p) * .16).toFixed(2)}), 0 0 ${Math.round(18 + 62 * p)}px rgba(${GREEN},${(p * .42).toFixed(2)})`;
   };
 
-  /* ---- texto ACCESS GRANTED con efecto de descifrado ---- */
-  const scramble = (node, text, dur) => {
-    const pool = "!<>-_/[]{}=+*^?#0123456789", t0 = performance.now();
-    const f = now => {
-      const t = clamp((now - t0) / dur, 0, 1); let s = "";
-      for (let i = 0; i < text.length; i++) s += (text[i] === " " || t * text.length > i + Math.random() * 3) ? text[i] : pool[(Math.random() * pool.length) | 0];
-      node.textContent = t < 1 ? s : text; if (t < 1) requestAnimationFrame(f);
-    };
-    requestAnimationFrame(f);
+  /* ---- contraseña: cada tecla pone un punto; si no se toca nada, se escribe sola ---- */
+  const refresh = () => { const p = Math.min(1, dots / 10); rn.set("speed", 1.5 + 1.8 * p); rn.set("mix", p); glow(p); };
+  const addDot = () => { if (dots >= 24) return; dots++; pw.appendChild(el("span", "dot", "•")); refresh(); };
+  const submit = () => { if (phase !== "pw") return; phase = "grant"; clearTimeout(idle); ask(); };
+  const autoType = async () => {
+    if (phase !== "pw" || auto || dots) return; auto = true; clearTimeout(idle); hint.classList.remove("show");
+    for (let i = 0, n = 9 + ((Math.random() * 3) | 0); i < n; i++) { addDot(); await sleep(45); }
+    await sleep(200); submit();
+  };
+  const press = () => { if (phase !== "pw" || auto) return; clearTimeout(idle); addDot(); idle = setTimeout(submit, 2600); timers.push(idle); };
+  const askPassword = () => new Promise(res => { ask = res; phase = "pw"; hint.classList.toggle("show", !coarse); idle = setTimeout(autoType, coarse ? 500 : 1400); timers.push(idle); });
+
+  /* ---- fin: viaje de la terminal hasta la del hero, o salida directa si se salta ---- */
+  const end = fast => {
+    if (phase === "done") return; phase = "done";
+    timers.forEach(clearTimeout); ac.abort(); rn.stop();
+    store.set("lastVisit", new Date().toISOString()); tab.set("booted", "1");
+    document.body.style.overflow = ""; under.forEach(n => { n.inert = false; });
+    hero.classList.remove("wait");
+    if (fast) { b.classList.add("hide"); enterSite(); setTimeout(() => b.remove(), 600); } else b.remove();
+  };
+  const dock = () => {
+    if (phase === "done" || phase === "dock") return; phase = "dock";
+    const from = term.getBoundingClientRect(), to = hero.getBoundingClientRect();
+    const ok = to.width > 40 && to.top < innerHeight - 60 && to.bottom > 60;       /* si el destino no se ve (móvil bajo, ancla), solo se desvanece */
+    b.classList.add("docking"); document.body.style.overflow = ""; under.forEach(n => { n.inert = false; });
+    enterSite({ wait: true }); rn.set("speed", 1);
+    term.style.boxShadow = "none";
+    if (ok) {
+      term.classList.add("fly");
+      term.style.transform = `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${to.width / from.width})`;
+      later(() => { hero.classList.remove("wait"); term.style.opacity = 0; typeTerm(); }, 560);     /* relevo: la del hero toma el testigo */
+      later(() => end(false), 900);
+    } else {
+      term.style.opacity = 0; hero.classList.remove("wait"); typeTerm(); later(() => end(false), 600);
+    }
+  };
+  const grant = async () => {
+    hint.classList.remove("show"); hideCursor();
+    rn.set("mix", 1); rn.set("speed", 3.2); glow(1); term.classList.add("dim");
+    add(""); add(`Last login: ${seen ? ctime(prev) : "never"} from 192.168.56.1`); add(PS_ROOT); showCursor();
+    await sleep(150);
+    access.classList.add("show");
+    scramble($("#acc-label"), T.acc_label.toUpperCase(), 380); scramble($("#acc-main"), "ACCESS GRANTED", 650); scramble($("#acc-sub"), T.acc_sub, 700);
+    await sleep(800);
+    access.classList.remove("show"); rn.set("mix", 0); rn.set("speed", 1.2);
+    await sleep(260); term.classList.remove("dim");          /* primero se va la banda y después se ilumina la terminal: nunca se pisan */
+    await sleep(80); dock();
   };
 
-  /* ---- fases ---- */
-  const timers = []; const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const ac = new AbortController();
-  const finish = () => {
-    if (phase === "done") return; phase = "done"; sessionStorage.setItem("booted", "1");
-    timers.forEach(clearTimeout); ac.abort(); document.body.style.overflow = ""; under.forEach(n => { n.inert = false; });
-    b.classList.add("hide"); enterSite();
-    setTimeout(() => { cancelAnimationFrame(raf); rn.stop(); removeEventListener("resize", sizeFx); clearInterval(blink); b.remove(); }, 900);
-  };
-  const grant = () => {
-    phase = "grant"; hint.classList.add("off"); motd = true; drawOff(); compose();
-    rn.set("mix", 1); rn.set("speed", 3.2); glow(1);
-    later(() => {                                     /* el haz recorre la terminal y esta se deshace a su paso */
-      const t0 = performance.now(); snapshot();
-      beam.classList.add("go"); beam.style.transform = `translateX(${W}px)`;
-      schedule(total - cursor, t0, bx => (bx / cols) * 720 + Math.random() * 150); wake();
-    }, 600);
-    later(() => { beam.style.opacity = 0; term.style.transition = "box-shadow .6s ease"; term.style.boxShadow = "none"; access.classList.add("show"); scramble($("#acc-label"), T.acc_label.toUpperCase(), 500); scramble($("#acc-main"), "ACCESS GRANTED", 800); scramble($("#acc-sub"), T.acc_sub, 900); }, 1350);
-    later(finish, 3500);
-  };
-  const push = d => {
-    if (phase !== "type") return;
-    const prev = n; n = clamp(n + d, 0, N); if (n === prev) return;
-    const p = n / N, now = performance.now();
-    rn.set("speed", 1.5 + 1.8 * p); rn.set("mix", p); glow(p);
-    if (d > 0) { popT = now; popUntil = now + 260; }
-    drawOff(now);
-    if (d > 0) { snapshot(); schedule(Math.round(total * .052 * d), now, () => Math.random() * 140); }
-    compose(); wake();
-    if (n === N) grant();
+  /* ---- guion ---- */
+  const script = async () => {
+    await sleep(quick ? 100 : 160);
+    add(PS_LOCAL); showCursor(); await sleep(quick ? 80 : 150);
+    await typed("ssh root@pueyoo0", quick ? 14 : 24); await sleep(quick ? 80 : 170); hideCursor();
+    if (quick) {
+      add(`Last login: ${ctime(seen ? prev : new Date(Date.now() - 864e5))} from 192.168.56.1`);
+      add(PS_ROOT); showCursor(); glow(1); await sleep(320); return dock();
+    }
+    add("The authenticity of host 'pueyoo0 (192.168.56.10)' can't be established.");
+    add(`ED25519 key fingerprint is ${FPRINT}.`);
+    add("This key is not known by any other names.");
+    await sleep(150);
+    add("Are you sure you want to continue connecting (yes/no/[fingerprint])? "); showCursor(); await sleep(230);
+    await typed("yes", 60); await sleep(120); hideCursor();
+    add("Warning: Permanently added 'pueyoo0' (ED25519) to the list of known hosts."); await sleep(170);
+    add("root@pueyoo0's password: "); pw = el("span"); line.appendChild(pw); showCursor();
+    await askPassword();
+    grant();
   };
 
-  /* ---- entradas: rueda, deslizar, teclado ---- */
-  let acc = 0, ty = null; const opt = { passive: false, signal: ac.signal }, pas = { passive: true, signal: ac.signal };
-  addEventListener("wheel", e => { if (phase !== "type") return; e.preventDefault(); acc += e.deltaY * (e.deltaMode === 1 ? 33 : 1); const k = Math.trunc(acc / 100); if (k) { acc -= k * 100; push(k); } }, opt);
-  addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, pas);
-  addEventListener("touchmove", e => { if (ty === null || phase !== "type") return; const y = e.touches[0].clientY, d = ty - y; if (Math.abs(d) > 24) { push(d > 0 ? 1 : -1); ty = y; } }, pas);
-  addEventListener("keydown", e => { if (e.key === "Escape") finish(); else if (e.target && e.target.id === "boot-skip") return; else if (["ArrowDown", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); push(1); } else if (e.key === "ArrowUp") push(-1); }, { signal: ac.signal });
-  $("#boot-skip").addEventListener("click", finish, { signal: ac.signal });
+  /* ---- entradas: teclado (también Esc), toque y botón de saltar ---- */
+  const ac = new AbortController(), sig = { signal: ac.signal };
+  addEventListener("keydown", e => {
+    if (e.key === "Escape") { end(true); return; }
+    if (phase !== "pw" || (e.target && e.target.id === "boot-skip") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter") { e.preventDefault(); dots ? submit() : autoType(); }
+    else if (e.key === "Backspace") {
+      e.preventDefault();
+      if (dots && !auto) { dots--; pw.lastChild.remove(); refresh(); clearTimeout(idle); idle = setTimeout(dots ? submit : autoType, dots ? 2600 : 1400); timers.push(idle); }
+    } else if (e.key.length === 1) { e.preventDefault(); press(); }
+  }, sig);
+  b.addEventListener("pointerdown", e => { if (!e.target.closest("#boot-skip") && phase === "pw" && !dots) autoType(); }, sig);
+  $("#boot-skip").addEventListener("click", () => end(true), sig);
 
-  /* ---- arranque ---- */
-  const blink = setInterval(() => { if (phase === "type") { curOn = !curOn; drawOff(); compose(); } }, 530);
-  glow(0); drawOff(); compose();
-  if (document.fonts && document.fonts.load) document.fonts.load(FONT).then(() => { if (phase === "type") { drawOff(); compose(); } }).catch(() => {});
+  /* ---- arranque: espera a la tipografía (máx. 0,3 s) para que el texto no salte ---- */
+  glow(0);
+  (async () => {
+    if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('16px "Ubuntu Mono"').catch(() => {}), sleep(300)]);
+    if (phase === "boot") script();
+  })();
 }
 
 /* ============ WEB: entrada, revelado al hacer scroll, botones ============ */
-function enterSite() {
+let entered = false;
+function enterSite(o = {}) {
+  if (!o.wait) typeTerm();
+  if (entered) return; entered = true;
   document.body.classList.add("ready");
-  typeTerm();
-  startFx();
+  if (o.wait) setTimeout(startFx, 350); else startFx();
+  const h1 = $(".hero h1");                                /* se fija la altura para que el descifrado no mueva lo de debajo */
+  h1.style.minHeight = h1.offsetHeight + "px"; setTimeout(() => { h1.style.minHeight = ""; }, 900);
+  h1.querySelectorAll("[data-i18n]").forEach(n => decrypt(n, 700));
 }
 function initReveal() {
   const secs = document.querySelectorAll("main section:not(.hero)");
   if (REDUCED || !("IntersectionObserver" in window)) return;
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: .05 });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in"); io.unobserve(e.target);
+    const t = e.target.querySelector("h2 [data-i18n]"); if (t) decrypt(t, 600);
+  }), { rootMargin: "0px 0px -8% 0px", threshold: .05 });
   secs.forEach(s => { s.classList.add("reveal"); io.observe(s); });
 }
 
-document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; localStorage.setItem("lang", lang); render(); typeTerm(true); }));
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; store.set("lang", lang); render(); typeTerm(true); }));
 $("#fx-toggle").addEventListener("click", () => setFx(!fxOn));
 $("#fx-toggle").setAttribute("aria-pressed", String(fxOn));
 

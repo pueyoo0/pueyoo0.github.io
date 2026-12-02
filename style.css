@@ -71,7 +71,9 @@ h2 .num{font-family:var(--mono);font-size:.85rem;color:var(--red);margin-right:6
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
 .btn.primary:hover{background:var(--red2)}
 .term{background:#000;border:1px solid #2b2b2b;border-radius:3px}
-.term pre{font-family:var(--ub);font-size:1.05rem;line-height:1.55;color:#e8e8e8;padding:20px 24px;white-space:pre-wrap}
+.term pre{font-family:var(--ub);font-size:1.05rem;line-height:1.55;color:#e8e8e8;padding:20px 24px;white-space:pre-wrap;min-height:calc(1.55em * 7 + 40px)}
+#hero-term{transition:opacity .3s ease}
+#hero-term.wait{opacity:0}
 
 /* ---------- ruta ---------- */
 .road{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:26px}
@@ -147,36 +149,38 @@ body.ready #side{transform:none;opacity:1}
 #side li.empty{font-family:var(--mono);font-size:.78rem;opacity:.75}
 
 /* =========================================================
-   INTRO · login de root que se deshace en píxeles
+   INTRO · conexión SSH como root; la terminal acaba en el hero
    ========================================================= */
-#boot{position:fixed;inset:0;z-index:100;background:#050507;display:flex;align-items:center;justify-content:center;padding:20px;transition:opacity .7s ease}
+#boot{position:fixed;inset:0;z-index:100;background:#050507;display:flex;align-items:flex-start;justify-content:center;
+  padding:max(20px,calc(50vh - 190px)) 20px 20px;transition:background-color .8s ease,opacity .5s ease}
+#boot.quick{padding-top:max(20px,calc(50vh - 80px))}
+#boot.docking{background-color:rgba(5,5,7,0);pointer-events:none}
 #boot.hide{opacity:0;pointer-events:none}
-#boot-rain{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+#boot-rain{position:absolute;inset:0;width:100%;height:100%;opacity:.5;transition:opacity .8s ease}
+#boot.docking #boot-rain,#boot.docking #boot-skip{opacity:0}
 
-.boot-col{position:relative;z-index:2;width:min(780px,100%);display:flex;flex-direction:column;align-items:center;gap:24px}
-/* halo oscuro: la lluvia se apaga alrededor de la terminal para que destaque */
-.boot-col::before{content:"";position:absolute;left:-14%;right:-14%;top:-55%;bottom:-70%;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse at center,rgba(5,5,7,.94) 0,rgba(5,5,7,.78) 42%,rgba(5,5,7,0) 72%)}
-.boot-stage{position:relative;max-width:100%;line-height:0}
-.boot-col{animation:bootin .9s cubic-bezier(.2,.7,.2,1) both}
+.boot-col{position:relative;z-index:2;width:min(780px,100%);display:flex;flex-direction:column;align-items:center;gap:22px;
+  animation:bootin .55s cubic-bezier(.2,.7,.2,1) both}
 @keyframes bootin{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
-#boot-term{display:block;max-width:100%;border-radius:4px}
+/* halo oscuro: la lluvia se apaga alrededor de la terminal para que destaque */
+.boot-col::before{content:"";position:absolute;left:-14%;right:-14%;top:-45%;bottom:-60%;z-index:-1;pointer-events:none;transition:opacity .6s ease;
+  background:radial-gradient(ellipse at center,rgba(5,5,7,.94) 0,rgba(5,5,7,.78) 42%,rgba(5,5,7,0) 72%)}
+#boot.docking .boot-col::before{opacity:0}
 
-/* haz de luz que barre la terminal al conceder el acceso */
-#boot-beam{position:absolute;top:-8px;bottom:-8px;left:0;width:3px;border-radius:3px;opacity:0;pointer-events:none;
-  background:linear-gradient(180deg,transparent,var(--acc) 14%,var(--acc) 86%,transparent);
-  box-shadow:0 0 16px 3px rgba(77,255,166,.75),0 0 46px 10px rgba(77,255,166,.28)}
-#boot-beam.go{opacity:1;transition:transform .7s cubic-bezier(.45,0,.35,1),opacity .2s}
+/* la terminal del login es la misma caja que la del hero: al final viaja hasta ella */
+.boot-term{width:100%;transform-origin:0 0;border-color:#33383f;
+  box-shadow:0 0 0 1px rgba(255,45,70,.3),0 0 18px rgba(255,45,70,.16);
+  transition:opacity .3s ease,box-shadow .6s ease}
+.boot-term pre{font-size:clamp(.82rem,2.35vw,1.08rem);padding:22px 26px;overflow-wrap:anywhere;min-height:calc(1.55em * 10 + 44px)}
+#boot.quick .boot-term pre{min-height:calc(1.55em * 3 + 44px)}
+.boot-term.dim{opacity:.2}
+.boot-term.fly{transition:transform .8s cubic-bezier(.65,0,.25,1),opacity .3s ease,box-shadow .6s ease}
+.ln{min-height:1.55em}
+.dot{display:inline-block;color:var(--acc);animation:dotpop .2s ease-out}
+@keyframes dotpop{from{transform:scale(0)}60%{transform:scale(1.4)}to{transform:scale(1)}}
 
-/* pista con icono de ratón */
-.boot-hint{display:flex;align-items:center;gap:12px;font-family:var(--ub);font-size:.95rem;color:var(--mu);text-align:left;transition:opacity .4s}
-.boot-hint.off{opacity:0}
-.mouse{width:18px;height:28px;flex:none}
-.mouse rect{fill:none;stroke:var(--mu);stroke-width:1.5}
-.mouse circle{fill:var(--acc);animation:wheel 1.7s ease-in-out infinite}
-@keyframes wheel{0%{transform:translateY(0);opacity:1}65%{transform:translateY(8px);opacity:0}100%{transform:translateY(0);opacity:0}}
-
-#boot-fx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.boot-hint{font-family:var(--ub);font-size:.95rem;color:var(--mu);text-align:center;opacity:0;transition:opacity .5s ease}
+.boot-hint.show{opacity:1}
 
 /* ACCESS GRANTED: texto casi blanco sobre banda oscura, nunca verde sobre verde */
 #boot-access{position:absolute;left:0;right:0;top:50%;z-index:4;transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s}
