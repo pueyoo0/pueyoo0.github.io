@@ -223,3 +223,26 @@ body.ready #side{transform:none;opacity:1}
   html{scroll-behavior:auto}
   .js body:not(.ready) .rise,.js .reveal{opacity:1;transform:none}
 }
+
+/* ---------- página de write-up (writeups/*.html) ---------- */
+.nav .back{font-family:var(--mono);font-size:.85rem;color:var(--mu);transition:color .15s}
+.nav .back:hover{color:var(--tx)}
+main.doc{max-width:820px;margin:0 auto;padding:48px clamp(16px,5vw,32px) 0}
+body.docpage footer{margin-left:0}
+.doc h1{font-size:clamp(1.8rem,4.4vw,2.6rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px}
+.doc h2{font-size:1.45rem;margin:44px 0 12px;padding-top:6px;border-top:1px solid var(--line)}
+.doc h3{font-size:1.1rem;margin:28px 0 8px;color:var(--red)}
+.doc p{margin:0 0 14px;color:#cfcfd8}
+.doc p.meta{font-family:var(--mono);font-size:.82rem;color:var(--mu);margin-bottom:6px}
+.doc ul,.doc ol{margin:0 0 16px 22px;color:#cfcfd8;display:grid;gap:6px}
+.doc li::marker{color:var(--red)}
+.doc code{font-family:var(--mono);font-size:.86em;background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.doc pre{background:#000;border:1px solid #2b2b2b;border-radius:6px;padding:16px 18px;margin:0 0 18px;overflow-x:auto}
+.doc pre code{background:none;border:0;padding:0;font-size:.88rem;line-height:1.6;color:#e8e8e8}
+.doc img{display:block;max-width:100%;height:auto;margin:6px 0 18px;border:1px solid var(--line);border-radius:6px}
+.doc .tw{overflow-x:auto;margin:0 0 18px}
+.doc table{border-collapse:collapse;width:100%;font-size:.92rem}
+.doc th,.doc td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.doc th{background:var(--card);font-family:var(--mono);font-size:.78rem;color:var(--red);font-weight:600}
+.doc blockquote{margin:0 0 18px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:8px;color:var(--tx)}
+.doc a{color:var(--acc);text-decoration:underline;text-underline-offset:3px;word-break:break-word}

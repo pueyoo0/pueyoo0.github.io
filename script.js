@@ -33,7 +33,9 @@ const CONFIG = {
     { name: "CPTS",      estado: "prog", pct: 30,  file: "", es: "Penetration Testing Specialist (Hack The Box)", en: "Penetration Testing Specialist (Hack The Box)" }
   ],
   // Cuando tengas write-ups, añádelos aquí: { title:"Nombre de la máquina", platform:"Hack The Box", level:"Fácil", tags:["web","privesc"], link:"https://..." }
-  writeups: [],
+  writeups: [
+    { title: "Blue · EternalBlue (MS17-010)", platform: "TryHackMe", level: "Fácil", tags: ["Windows", "SMB", "Metasploit", "MS17-010"], link: "writeups/thm-blue.html" }
+  ],
   projects: [
     { es: { t: "recon · reconocimiento pasivo", d: "Herramienta propia en Python que junta host, dig, whois, whatweb y crt.sh (y wafw00f o theHarvester si están instaladas) en un informe ordenado en JSON y texto. 100 % pasiva: no ataca el objetivo.", s: "Herramienta propia" },
       en: { t: "recon · passive reconnaissance", d: "My own Python tool that combines host, dig, whois, whatweb and crt.sh (plus wafw00f or theHarvester if installed) into a tidy JSON and text report. 100% passive: it does not attack the target.", s: "Own tool" }, link: "" },
