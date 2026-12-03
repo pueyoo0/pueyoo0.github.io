@@ -37,10 +37,8 @@ const CONFIG = {
   projects: [
     { es: { t: "recon · reconocimiento pasivo", d: "Herramienta propia en Python que junta host, dig, whois, whatweb y crt.sh (y wafw00f o theHarvester si están instaladas) en un informe ordenado en JSON y texto. 100 % pasiva: no ataca el objetivo.", s: "Herramienta propia" },
       en: { t: "recon · passive reconnaissance", d: "My own Python tool that combines host, dig, whois, whatweb and crt.sh (plus wafw00f or theHarvester if installed) into a tidy JSON and text report. 100% passive: it does not attack the target.", s: "Own tool" }, link: "" },
-    { es: { t: "Infraestructura segura para 150 usuarios", d: "Proyecto intermodular: 3 sedes unidas por WireGuard y OSPF, dominio con dos controladores, firewall con política drop, MariaDB con TLS, copias con restauración probada y monitorización con Zabbix.", s: "Terminado" },
-      en: { t: "Secure infrastructure for 150 users", d: "Capstone project: 3 sites joined by WireGuard and OSPF, a two-controller domain, a drop-by-default firewall, MariaDB with TLS, tested restores and Zabbix monitoring.", s: "Finished" }, link: "" },
-    { es: { t: "Pentest a Metasploitable 2", d: "Reconocimiento, explotación y post-explotación en un laboratorio aislado, con informe ejecutivo y análisis técnico.", s: "Informe" },
-      en: { t: "Metasploitable 2 pentest", d: "Recon, exploitation and post-exploitation in an isolated lab, with an executive report and a technical analysis.", s: "Report" }, link: "" }
+    { es: { t: "mini-nortelog-k8s · Kubernetes con k3d", d: "Clúster local con k3d (1 server y 2 agents) que despliega web, seguimiento de envíos, PostgreSQL con datos persistentes y Adminer detrás de Traefik. Todo como código, con Makefile, pruebas documentadas y CI en GitHub Actions.", s: "En curso" },
+      en: { t: "mini-nortelog-k8s · Kubernetes with k3d", d: "Local k3d cluster (1 server, 2 agents) running a web site, shipment tracking, PostgreSQL with persistent data and Adminer behind Traefik. Everything as code, with a Makefile, documented tests and CI on GitHub Actions.", s: "In progress" }, link: "" }
   ]
 };
 
