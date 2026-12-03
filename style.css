@@ -246,3 +246,15 @@ body.docpage footer{margin-left:0}
 .doc th{background:var(--card);font-family:var(--mono);font-size:.78rem;color:var(--red);font-weight:600}
 .doc blockquote{margin:0 0 18px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:8px;color:var(--tx)}
 .doc a{color:var(--acc);text-decoration:underline;text-underline-offset:3px;word-break:break-word}
+
+/* ---------- visor de certificados y bloque "próximamente" ---------- */
+.card button.go{align-self:flex-start;background:none;border:0;padding:0;cursor:pointer;font-family:var(--mono);font-size:.8rem;color:var(--red)}
+.card button.go:hover{text-decoration:underline}
+.card.soon{border-style:dashed;border-color:#3a3a46}
+#cert-view{margin:auto;max-width:min(94vw,1100px);max-height:92vh;width:100%;padding:0;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cert-view::backdrop{background:rgba(5,5,7,.86)}
+#cert-view[open]{display:flex;flex-direction:column}
+.cv-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.cv-head button{font-family:var(--mono);font-size:.8rem;background:none;color:var(--mu);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
+.cv-head button:hover{color:var(--tx)}
+#cert-img{display:block;max-width:100%;max-height:calc(92vh - 58px);margin:0 auto;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}

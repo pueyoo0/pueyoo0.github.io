@@ -24,13 +24,13 @@ const CONFIG = {
     { cat: "Programación", use: ["Python", "Bash", "PowerShell"],   learn: ["C", "C#", "Windows internals"] },
     { cat: "Infra / Blue", use: ["Docker", "Proxmox", "WireGuard", "nftables", "Zabbix"], learn: ["EDR", "Sigma / YARA"] }
   ],
-  // pct: progreso 0-100 · file: ruta del certificado (carpeta certs/) o URL de verificación; vacío = no se muestra el enlace
+  // pct: progreso 0-100 · img: imagen del certificado (carpeta certs/img/), solo para verlo en pantalla; vacío = no se muestra el botón
   certs: [
-    { name: "Aptis C1",  estado: "done", pct: 100, file: "certs/aptis-c1-redactado.pdf", es: "Inglés · nivel C1 (British Council)", en: "English · C1 level (British Council)" },
-    { name: "NSE 2",     estado: "done", pct: 100, file: "certs/certificado-nse2.pdf", es: "Fortinet · Introduction to Next Generation Firewall", en: "Fortinet · Introduction to Next Generation Firewall" },
-    { name: "AWS Cloud Architecting", estado: "done", pct: 100, file: "certs/aws-academy-cloud-architecting.pdf", es: "AWS Academy Graduate · 60 horas", en: "AWS Academy Graduate · 60 hours" },
-    { name: "eJPT",      estado: "prog", pct: 60,  file: "", es: "Junior Penetration Tester (INE)", en: "Junior Penetration Tester (INE)" },
-    { name: "CPTS",      estado: "prog", pct: 30,  file: "", es: "Penetration Testing Specialist (Hack The Box)", en: "Penetration Testing Specialist (Hack The Box)" }
+    { name: "Aptis C1",  estado: "done", pct: 100, img: "certs/img/aptis-c1.jpg", es: "Inglés · nivel C1 (British Council)", en: "English · C1 level (British Council)" },
+    { name: "NSE 2",     estado: "done", pct: 100, img: "certs/img/nse2.jpg", es: "Fortinet · Introduction to Next Generation Firewall", en: "Fortinet · Introduction to Next Generation Firewall" },
+    { name: "AWS Cloud Architecting", estado: "done", pct: 100, img: "certs/img/aws-cloud-architecting.jpg", es: "AWS Academy Graduate · 60 horas", en: "AWS Academy Graduate · 60 hours" },
+    { name: "eJPT",      estado: "prog", pct: 60,  img: "", es: "Junior Penetration Tester (INE)", en: "Junior Penetration Tester (INE)" },
+    { name: "CPTS",      estado: "prog", pct: 30,  img: "", es: "Penetration Testing Specialist (Hack The Box)", en: "Penetration Testing Specialist (Hack The Box)" }
   ],
   // Cuando tengas write-ups, añádelos aquí: { title:"Nombre de la máquina", platform:"Hack The Box", level:"Fácil", tags:["web","privesc"], link:"https://..." }
   writeups: [
@@ -48,7 +48,7 @@ const CONFIG = {
 const I18N = {
   es: { nav_ruta:"Ruta", side_p:"Proyectos", side_w:"Write-ups", side_soon:"Próximamente",
     nav_certs:"Certis", nav_arsenal:"Herramientas", nav_proyectos:"Proyectos", nav_writeups:"Write-ups", nav_contacto:"Contacto", skip:"saltar [esc]", boot_hint:"Escribe cualquier contraseña y pulsa Enter · Esc para saltar", acc_label:"Autenticación correcta", acc_sub:"root@pueyoo0 · sesión iniciada", fx_title:"Efectos visuales",
-    cer_t:"Certificaciones", cer_s:"Lo que ya tengo y lo que estoy preparando.", view_cert:"Ver certificado ↗", wu_t:"Write-ups", wu_s:"Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.", wu_soon:"Próximamente", wu_soon_t:"Mi primer write-up", wu_soon_d:"Aquí irán mis resoluciones de máquinas y laboratorios, con el método y los errores incluidos. Los iré publicando según avance en la ruta.", 
+    cer_t:"Certificaciones", cer_s:"Lo que ya tengo y lo que estoy preparando.", view_cert:"Ver certificado", cv_t:"CV", cv_s:"Mi currículum, listo para consultar.", cv_soon:"Próximamente", cv_soon_d:"Estoy preparando mi CV. En cuanto esté, lo podrás ver aquí.", close:"Cerrar", nav_cv:"CV", wu_t:"Write-ups", wu_s:"Máquinas explicadas paso a paso: reconocimiento, acceso, escalada y lo que aprendí.", wu_soon:"Próximamente", wu_soon_t:"Mi primer write-up", wu_soon_d:"Aquí irán mis resoluciones de máquinas y laboratorios, con el método y los errores incluidos. Los iré publicando según avance en la ruta.", 
     eyebrow:"Estudiante de ASIR · camino al red team", h1a:"Pienso como un atacante,", h1b:"trabajo como un sysadmin.",
     lead:"Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.",
     cta1:"Ver mi ruta", cta2:"Contactar",
@@ -66,7 +66,7 @@ const I18N = {
     st_done:"hecho", st_prog:"en curso", st_next:"siguiente", use:"uso", learn:"aprendiendo", go:"ver →" },
   en: { nav_ruta:"Path", side_p:"Projects", side_w:"Write-ups", side_soon:"Coming soon",
     nav_certs:"Certs", nav_arsenal:"Tools", nav_proyectos:"Projects", nav_writeups:"Write-ups", nav_contacto:"Contact", skip:"skip [esc]", boot_hint:"Type any password and press Enter · Esc to skip", acc_label:"Authentication successful", acc_sub:"root@pueyoo0 · session opened", fx_title:"Visual effects",
-    cer_t:"Certifications", cer_s:"What I already have and what I am preparing.", view_cert:"View certificate ↗", wu_t:"Write-ups", wu_s:"Machines and labs explained step by step: recon, foothold, escalation and what I learned.", wu_soon:"Coming soon", wu_soon_t:"My first write-up", wu_soon_d:"My machine and lab solutions will go here, with the method and the mistakes included. I will publish them as I move along the path.", 
+    cer_t:"Certifications", cer_s:"What I already have and what I am preparing.", view_cert:"View certificate", cv_t:"CV", cv_s:"My résumé, ready to read.", cv_soon:"Coming soon", cv_soon_d:"I am preparing my CV. As soon as it is ready, you will be able to see it here.", close:"Close", nav_cv:"CV", wu_t:"Write-ups", wu_s:"Machines and labs explained step by step: recon, foothold, escalation and what I learned.", wu_soon:"Coming soon", wu_soon_t:"My first write-up", wu_soon_d:"My machine and lab solutions will go here, with the method and the mistakes included. I will publish them as I move along the path.", 
     eyebrow:"ASIR student · heading to red team", h1a:"I think like an attacker,", h1b:"I work like a sysadmin.",
     lead:"I come from administering systems and networks. Now I learn to break them —always in my own labs and authorised platforms— to better understand how they are defended.",
     cta1:"See my path", cta2:"Get in touch",
@@ -122,7 +122,7 @@ function render() {
   CONFIG.certs.forEach(c => {
     const card = el("article", "card " + c.estado, `<span class="st ${c.estado}">${T["st_" + c.estado]}</span><h3>${esc(c.name)}</h3><p>${esc(c[lang])}</p>
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}"><i style="width:${c.pct}%"></i></div><span class="pct">${c.pct}%</span>`);
-    if (c.file) { const a = el("a", "go", esc(T.view_cert)); a.href = c.file; a.target = "_blank"; a.rel = "noopener noreferrer"; card.appendChild(a); }
+    if (c.img) { const b = el("button", "go", esc(T.view_cert)); b.type = "button"; b.addEventListener("click", () => openCert(c)); card.appendChild(b); }
     cl.appendChild(card);
   });
 
@@ -152,6 +152,20 @@ function render() {
   items.forEach(([n, u]) => { const a = el("a", "", esc(n)); a.href = u; if (!u.startsWith("mailto")) { a.target = "_blank"; a.rel = "noopener noreferrer"; } lk.appendChild(a); });
   if (!items.length) lk.appendChild(el("span", "empty", esc(T.con_none)));
   $("#year").textContent = new Date().getFullYear();
+}
+
+/* visor de certificados: solo se ven en pantalla (la imagen no lleva enlace de descarga) */
+function openCert(c) {
+  const d = $("#cert-view"), im = $("#cert-img");
+  $("#cert-title").textContent = c.name; im.src = c.img; im.alt = c.name + " · " + c[lang];
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+}
+const certDlg = $("#cert-view");
+if (certDlg) {
+  $("#cert-close").addEventListener("click", () => certDlg.close());
+  certDlg.addEventListener("click", e => { if (e.target === certDlg) certDlg.close(); });
+  certDlg.addEventListener("contextmenu", e => e.preventDefault());
+  certDlg.addEventListener("dragstart", e => e.preventDefault());
 }
 
 /* terminal del hero (prompt de consola) */

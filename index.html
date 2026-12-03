@@ -48,6 +48,7 @@
     <a href="#arsenal" data-i18n="nav_arsenal">Herramientas</a>
     <a href="#proyectos" data-i18n="nav_proyectos">Proyectos</a>
     <a href="#writeups" data-i18n="nav_writeups">Write-ups</a>
+    <a href="#cv" data-i18n="nav_cv">CV</a>
     <a href="#contacto" data-i18n="nav_contacto">Contacto</a>
   </nav>
   <div class="nav-r">
@@ -130,8 +131,14 @@
     </div>
   </section>
 
+  <section id="cv">
+    <h2><span class="num">08</span> <span data-i18n="cv_t">CV</span></h2>
+    <p class="sub" data-i18n="cv_s">Mi currículum, listo para consultar.</p>
+    <div class="cards"><article class="card soon"><span class="st" data-i18n="cv_soon">Próximamente</span><h3>CV</h3><p data-i18n="cv_soon_d">Estoy preparando mi CV. En cuanto esté, lo podrás ver aquí.</p></article></div>
+  </section>
+
   <section id="contacto">
-    <h2><span class="num">08</span> <span data-i18n="con_t">Contacto</span></h2>
+    <h2><span class="num">09</span> <span data-i18n="con_t">Contacto</span></h2>
     <p class="sub" data-i18n="con_s">Abierto a prácticas y a conversar sobre seguridad ofensiva.</p>
     <div class="links" id="links"></div>
   </section>
@@ -141,6 +148,11 @@
   <p data-i18n="foot">Todo lo que practico es en laboratorios propios o plataformas autorizadas.</p>
   <p class="mono">© <span id="year"></span> pueyoo0</p>
 </footer>
+
+<dialog id="cert-view" aria-labelledby="cert-title">
+  <div class="cv-head"><strong id="cert-title"></strong><button id="cert-close" type="button" data-i18n="close">Cerrar</button></div>
+  <img id="cert-img" alt="" draggable="false">
+</dialog>
 
 <script src="script.js"></script>
 </body>
