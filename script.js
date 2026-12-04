@@ -39,8 +39,8 @@ const CONFIG = {
   projects: [
     { es: { t: "recon · reconocimiento pasivo", d: "Herramienta propia en Python que junta host, dig, whois, whatweb y crt.sh (y wafw00f o theHarvester si están instaladas) en un informe ordenado en JSON y texto. 100 % pasiva: no ataca el objetivo.", s: "Herramienta propia" },
       en: { t: "recon · passive reconnaissance", d: "My own Python tool that combines host, dig, whois, whatweb and crt.sh (plus wafw00f or theHarvester if installed) into a tidy JSON and text report. 100% passive: it does not attack the target.", s: "Own tool" }, link: "" },
-    { es: { t: "mini-nortelog-k8s · Kubernetes con k3d", d: "Clúster local con k3d (1 server y 2 agents) que despliega web, seguimiento de envíos, PostgreSQL con datos persistentes y Adminer detrás de Traefik. Todo como código, con Makefile, pruebas documentadas y CI en GitHub Actions.", s: "En curso" },
-      en: { t: "mini-nortelog-k8s · Kubernetes with k3d", d: "Local k3d cluster (1 server, 2 agents) running a web site, shipment tracking, PostgreSQL with persistent data and Adminer behind Traefik. Everything as code, with a Makefile, documented tests and CI on GitHub Actions.", s: "In progress" }, link: "" }
+    { es: { t: "mini-nortelog-k8s · Kubernetes con k3d", d: "Clúster local con k3d (1 server y 2 agents) que despliega web, seguimiento de envíos, PostgreSQL con datos persistentes y Adminer detrás de Traefik. Todo como código, con Makefile, siete pruebas documentadas y CI en GitHub Actions.", s: "Terminado" },
+      en: { t: "mini-nortelog-k8s · Kubernetes with k3d", d: "Local k3d cluster (1 server, 2 agents) running a web site, shipment tracking, PostgreSQL with persistent data and Adminer behind Traefik. Everything as code, with a Makefile, seven documented tests and CI on GitHub Actions.", s: "Finished" }, link: "https://github.com/pueyoo0/mini-nortelog-k8s" }
   ]
 };
 
@@ -143,7 +143,7 @@ function render() {
   const pr = $("#projects"); pr.innerHTML = "";
   CONFIG.projects.forEach(p => {
     const x = p[lang], c = el("article", "card", `<span class="st">${esc(x.s)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p>`);
-    if (p.link) { const a = el("a", "go", `<span>${T.go}</span>`); a.href = p.link; c.appendChild(a); }
+    if (p.link) { const a = el("a", "go", `<span>${T.go}</span>`); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; c.appendChild(a); }
     pr.appendChild(c);
   });
 
