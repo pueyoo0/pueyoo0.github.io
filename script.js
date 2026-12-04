@@ -34,7 +34,8 @@ const CONFIG = {
   ],
   // Cuando tengas write-ups, añádelos aquí: { title:"Nombre de la máquina", platform:"Hack The Box", level:"Fácil", tags:["web","privesc"], link:"https://..." }
   writeups: [
-    { title: "Blue · EternalBlue (MS17-010)", platform: "TryHackMe", level: "Fácil", tags: ["Windows", "SMB", "Metasploit", "MS17-010"], link: "writeups/thm-blue.html" }
+    { title: "Blue · EternalBlue (MS17-010)", platform: "TryHackMe", level: "Fácil", tags: ["Windows", "SMB", "Metasploit", "MS17-010"], link: "writeups/thm-blue.html" },
+    { title: "Mini NorteLog · Kubernetes con k3d", platform: "Proyecto propio", level: "Terminado", tags: ["Kubernetes", "k3d", "Traefik", "CI"], link: "writeups/k8s-mini-nortelog.html" }
   ],
   projects: [
     { es: { t: "recon · reconocimiento pasivo", d: "Herramienta propia en Python que junta host, dig, whois, whatweb y crt.sh (y wafw00f o theHarvester si están instaladas) en un informe ordenado en JSON y texto. 100 % pasiva: no ataca el objetivo.", s: "Herramienta propia" },

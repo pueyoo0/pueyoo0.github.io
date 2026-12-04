@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini NorteLog en Kubernetes con k3d: un entorno reproducible y lo que las pruebas dejaron al descubierto · pueyoo0</title>
+<meta name="theme-color" content="#0b0b0e">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0b0e'/%3E%3Cpath d='M14 20l16 12-16 12' fill='none' stroke='%23ff2d46' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 46h18' stroke='%23e9e9ef' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Ubuntu+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="docpage">
+<header class="nav">
+  <a class="logo" href="../index.html"><span class="p">&gt;_</span> pueyoo0</a>
+  <a class="back" href="../index.html#writeups">← Write-ups</a>
+</header>
+<main class="doc">
+<h1>Mini NorteLog en Kubernetes con k3d: un entorno reproducible y lo que las pruebas dejaron al descubierto</h1>
+<p class="meta">Investigación hecha por: Alex Carrascosa Pueyo (@pueyoo0)</p>
+<p class="meta">Estado: proyecto terminado (release v1.0.0). Es un trabajo formativo con una empresa ficticia.</p>
+<h2>Introducción</h2>
+<p>Desplegar cuatro servicios en Kubernetes es sencillo cuando todo sale bien. Lo difícil es que otra persona pueda repetirlo, que el entorno no cambie con el tiempo y saber qué ocurre cuando algo falla. Este proyecto separa esos problemas: un clúster definido como código, unos manifiestos declarativos, un ciclo de vida resumido en un <code>Makefile</code> y una pipeline que lo reconstruye en un equipo limpio.</p>
+<p>El entorno es una versión reducida de los servicios de NorteLog, una empresa ficticia de logística: una web con nginx, un servicio de seguimiento de envíos, PostgreSQL con almacenamiento persistente y Adminer, todo detrás del Ingress de Traefik. Se ejecuta en un clúster de k3d con un server y dos agents, y el repositorio es público (<code>pueyoo0/mini-nortelog-k8s</code>).</p>
+<p>Este documento no presenta k3d como una alternativa a un clúster real ni el resultado como una configuración de producción. Los nodos son contenedores de un único equipo, los datos de la base se pierden al destruir el clúster y todo va por HTTP. Lo que se estudia es cómo se comporta una arquitectura pequeña, reproducible y bien delimitada, incluidos los fallos que aparecieron al probarla.</p>
+<p>El objetivo es explicar:</p>
+<ul><li>cómo se organizan las capas del proyecto y qué hace cada una;</li><li>qué decide k3d y qué decide Kubernetes dentro del clúster;</li><li>cómo se mantienen los secretos fuera de Git;</li><li>qué ocurrió en las siete pruebas y cuáles de sus resultados no fueron los esperados;</li><li>qué partes dependen de una versión o de un entorno concretos;</li><li>qué límites deben reconocerse al evaluar el resultado.</li></ul>
+<p>El entorno de pruebas fue un Fedora 43 con Docker 29.3.0, k3d 5.9.0, K3s v1.35.5 y kubectl 1.31.0. No se probó en WSL2 ni en otros sistemas.</p>
+<h2>1. Separación de responsabilidades</h2>
+<p>El proyecto puede dividirse en cinco capas:</p>
+<ol><li>Equipo y Docker: proporcionan los contenedores que hacen de nodos.</li><li>Clúster como código: k3d crea los nodos y el balanceador a partir de <code>k3d/cluster.yaml</code>, con la versión de K3s fijada.</li><li>Plataforma Kubernetes: K3s aporta el plano de control, Traefik, CoreDNS y el almacenamiento <code>local-path</code>.</li><li>Aplicaciones: manifiestos YAML agrupados con <code>kustomization.yaml</code>.</li><li>Ciclo de vida y verificación: el <code>Makefile</code> y la pipeline de GitHub Actions.</li></ol>
+<p>La separación reduce el acoplamiento, pero no lo elimina. Los manifiestos asumen que existe una StorageClass <code>local-path</code> y un controlador de Ingress llamado <code>traefik</code>, y el <code>Makefile</code> asume que el clúster se llama <code>mini-nortelog</code>. Cambiar de k3d a otro clúster exigiría revisar esas hipótesis.</p>
+<h2>2. El clúster como código</h2>
+<h3>2.1 Arquitectura exterior</h3>
+<p><img src="k8s-mini-nortelog/img/k8s-exterior.png" alt="Equipo anfitrión y contenedores de k3d" loading="lazy"></p>
+<p>Cada nodo es un contenedor de Docker con K3s dentro, conectado a la red <code>k3d-mini-nortelog</code> (172.24.0.0/16). El nodo <code>server-0</code> es el plano de control, <code>agent-0</code> y <code>agent-1</code> ejecutan las aplicaciones, y <code>serverlb</code> es un balanceador que publica el puerto 8080 del equipo y lo reenvía al 80 de los nodos, donde escucha Traefik. Los navegadores resuelven cualquier nombre terminado en <code>.localhost</code> a la máquina local, por lo que no hace falta modificar <code>/etc/hosts</code>.</p>
+<h3>2.2 Definición del clúster</h3>
+<p>El fichero <code>k3d/cluster.yaml</code> usa <code>kind: Simple</code>, nombra el clúster <code>mini-nortelog</code>, pide 1 server y 2 agents, conecta el puerto <code>8080:80</code> al balanceador y fija la imagen en <code>rancher/k3s:v1.35.5-k3s1</code>. Fijar la versión de K3s es lo que impide que el entorno cambie con el tiempo: sin ella, k3d usaría la versión por defecto de cada momento.</p>
+<p>La decisión de usar k3d se justifica en un ADR dentro del repositorio. Sus ventajas son que arranca en segundos, permite varios nodos en un equipo, trae Traefik y <code>local-path</code> sin instalar nada y funciona igual en un portátil y en un ejecutor de GitHub Actions. Sus límites son los de cualquier clúster en contenedores de una sola máquina.</p>
+<h2>3. Las aplicaciones</h2>
+<h3>3.1 Arquitectura interior</h3>
+<p><img src="k8s-mini-nortelog/img/k8s-interior.png" alt="Objetos del namespace mini-nortelog" loading="lazy"></p>
+<p>Todo vive en el namespace <code>mini-nortelog</code>. El Ingress tiene tres reglas, una por nombre de host, y cada una dirige al Service correspondiente. Cada objeto lleva las etiquetas <code>app</code> y <code>part-of</code>, las imágenes tienen versión fija (nunca <code>latest</code>) y todos los contenedores declaran <code>requests</code> y <code>limits</code>.</p>
+<h3>3.2 Web y envíos</h3>
+<p>La web usa un ConfigMap con el <code>index.html</code> montado en el directorio de nginx, de modo que no hace falta construir ninguna imagen. El servicio de envíos usa <code>traefik/whoami</code>, que responde con el nombre del pod que atiende la petición, y tiene tres réplicas con una <code>readinessProbe</code> y una <code>livenessProbe</code> sobre <code>/health</code>. La primera retira al pod del Service mientras no responda; la segunda reinicia el contenedor si deja de responder.</p>
+<h3>3.3 PostgreSQL y Adminer</h3>
+<p>PostgreSQL usa un PersistentVolumeClaim de 1 GiB con la StorageClass <code>local-path</code> y lee sus credenciales de un Secret. Su Deployment usa la estrategia <code>Recreate</code>, porque el volumen solo admite un montaje a la vez. Adminer se conecta al servidor <code>postgres</code>, es decir, al nombre del Service y no a una IP, mediante la variable <code>ADMINER_DEFAULT_SERVER</code>.</p>
+<h2>4. Ningún secreto en Git</h2>
+<p>La contraseña de PostgreSQL vive en un fichero <code>.env</code> que el <code>.gitignore</code> excluye. En el repositorio solo hay un <code>.env.example</code> con valores de ejemplo. El Secret no se escribe en ningún YAML: <code>make secret</code> lo crea con <code>kubectl create secret generic --from-env-file=.env</code>, y el mismo objetivo se usa en la pipeline con el <code>.env.example</code>.</p>
+<p>Esto tiene dos límites. Un Secret de Kubernetes guarda sus valores en base64, que es una codificación y no un cifrado: cualquiera con acceso al namespace puede leerlos. Y durante el trabajo una captura de la salida de <code>kubectl get secret -o jsonpath='{.data}'</code> mostró la contraseña codificada, que hubo que rotar antes de crear la base de datos. La comprobación segura de un Secret es listar solo sus etiquetas (<code>--show-labels</code>).</p>
+<h2>5. El ciclo de vida con make</h2>
+<p>El <code>Makefile</code> tiene ocho objetivos: <code>cluster</code>, <code>secret</code>, <code>deploy</code>, <code>test</code>, <code>images</code>, <code>stop</code>, <code>start</code> y <code>destroy</code>. Con <code>cp .env.example .env</code> y <code>make cluster secret deploy test</code>, el entorno completo queda en funcionamiento. <code>deploy</code> espera a que los Deployments estén disponibles, y <code>test</code> pide cada una de las tres URL y exige HTTP 200, por lo que falla si alguna no responde.</p>
+<h3>5.1 Un objetivo que parecía funcionar y no importaba nada</h3>
+<p><code>make images</code> descarga las imágenes y las importa al clúster para no depender de Docker Hub. La primera versión usaba <code>k3d image import &lt;imagen&gt;</code> y terminaba con éxito, pero no había importado nada:</p>
+<p><img src="k8s-mini-nortelog/img/k8s-images-fallo.png" alt="k3d image import falla en cada nodo y termina con éxito" loading="lazy"></p>
+<p>Con el almacén de imágenes <code>containerd</code> de Docker 29, k3d registraba un error <code>content digest ... not found</code> por cada nodo y, a continuación, imprimía <code>Successfully imported 1 image(s)</code>. El error real quedaba oculto bajo un mensaje de éxito.</p>
+<p>Exportar una sola plataforma con <code>docker save --platform linux/amd64</code> e importar ese archivo resolvió el problema, y el objetivo se modificó para detenerse si k3d registra un error. La causa más probable es que el archivo generado por defecto incluya varias plataformas y la importación de K3s no lo lea, pero es una hipótesis coherente con el resultado y no se comprobó en el código de k3d.</p>
+<h2>6. Integración continua</h2>
+<p>La pipeline se ejecuta en cada <code>push</code> y en cada Pull Request, y tiene dos trabajos:</p>
+<ul><li><code>validar</code>: yamllint, kubeconform (contra Kubernetes 1.31.0) y gitleaks sobre todo el historial.</li><li><code>desplegar</code>, que solo corre si el anterior pasa: instala k3d, crea el clúster desde <code>k3d/cluster.yaml</code>, crea el Secret desde <code>.env.example</code>, ejecuta <code>make deploy</code>, espera a Traefik, repite <code>make test</code> hasta 12 veces y borra el clúster aunque algo falle.</li></ul>
+<p><img src="k8s-mini-nortelog/img/k8s-pipeline.png" alt="Pipeline en verde" loading="lazy"></p>
+<p>La ejecución completa tardó 1 min 45 s (11 s la validación y 1 min 30 s el despliegue). Que la pipeline pase demuestra que el proyecto se despliega en un entorno limpio, no que sea seguro ni apto para producción. La reutilización de los mismos objetivos del <code>Makefile</code> evita que el equipo del autor y la pipeline diverjan.</p>
+<h2>7. Qué dejaron las pruebas</h2>
+<p>Se hicieron siete pruebas sobre el clúster desplegado.</p>
+<div class="tw"><table><thead><tr><th>Prueba</th><th>Resultado</th></tr></thead><tbody><tr><td>Autorreparación de la web</td><td>El pod borrado se recrea en unos 8 s; las 30 peticiones lanzadas durante el borrado dieron 200</td></tr><tr><td>Reparto de carga</td><td>20, 20 y 20 peticiones entre los 3 pods de envíos</td></tr><tr><td>Escalado (3, 5 y 2)</td><td>Correcto, salvo un pod nuevo que no recibió tráfico en el primer intento</td></tr><tr><td>Actualización y vuelta atrás</td><td>Correcto, con una respuesta 504 entre 60 peticiones</td></tr><tr><td>Caída de un nodo</td><td>Unos 60 s hasta marcarlo <code>NotReady</code>; pods recreados a los 5 min</td></tr><tr><td>Persistencia en tres niveles</td><td>Sobreviven al borrado del pod y a parar el clúster; no a destruirlo</td></tr><tr><td>Reconstrucción total</td><td>1 min 18 s y 1 min 22 s</td></tr></tbody></table></div>
+<h3>7.1 Reparto de carga</h3>
+<p><img src="k8s-mini-nortelog/img/k8s-reparto.png" alt="Peticiones repartidas entre los tres pods" loading="lazy"></p>
+<p>Con 60 peticiones a Envíos, cada pod atendió 20. Con <code>kubectl port-forward</code>, en cambio, todas las respuestas salían del mismo pod, porque ese comando abre un túnel a uno solo: el reparto real solo se observa al pasar por el Ingress.</p>
+<p>Al escalar a 5 réplicas, en el primer intento solo 4 pods recibieron tráfico; el nuevo no atendió ninguna petición aunque <code>rollout status</code> ya había terminado. Al repetir la prueba, los 5 recibieron 10 peticiones cada uno desde el primer momento. La anomalía no se reprodujo y no se identificó su causa; la hipótesis es un retardo en la incorporación del pod nuevo a los destinos de Traefik, sin confirmar.</p>
+<h3>7.2 Actualización sin cortes</h3>
+<p><img src="k8s-mini-nortelog/img/k8s-actualizacion.png" alt="Actualización de v1.10.3 a v1.10.4" loading="lazy"></p>
+<p>Al cambiar la imagen de Envíos de <code>v1.10.3</code> a <code>v1.10.4</code> mientras se lanzaban 60 peticiones, 59 dieron 200 y una dio 504. El Deployment no modifica los pods: crea un ReplicaSet nuevo y escala el antiguo a 0 sin borrarlo, y por eso <code>kubectl rollout undo</code> deshace el cambio de inmediato. Un rolling update no garantiza cero errores si los pods no se retiran de forma ordenada; no se comprobó con los registros de Traefik si el 504 vino de ahí, y una mejora sería añadir un <code>preStop</code> y ajustar <code>terminationGracePeriodSeconds</code>.</p>
+<h3>7.3 Caída de un nodo</h3>
+<p><img src="k8s-mini-nortelog/img/k8s-nodo-bucle.png" alt="Registro cada 15 segundos durante la caída de agent-1" loading="lazy"></p>
+<p>Se paró <code>agent-1</code>, que alojaba dos pods de envíos y uno de la web. La cronología medida fue:</p>
+<ul><li>durante el primer minuto aparecieron respuestas <code>000</code> aisladas, mientras el nodo seguía figurando como <code>Ready</code>;</li><li>a los 60 s aproximadamente pasó a <code>NotReady</code> y los tres servicios volvieron a responder 200;</li><li>durante unos 5 minutos el servicio funcionó con menos réplicas y sin errores;</li><li>a los 5 minutos aparecieron tres pods nuevos en <code>server-0</code>;</li><li>al arrancar el nodo de nuevo, volvió a <code>Ready</code> en unos 10 s, pero los pods no regresaron a él.</li></ul>
+<p>El contador de pods listos de <code>kubectl</code> marcó <code>7/7</code> durante toda la espera, aunque tres de ellos estaban en un nodo caído: los pods siguen figurando <code>1/1</code> hasta que se evictan, y la señal fiable fueron los códigos HTTP. Los 5 minutos coinciden con la toleración <code>tolerationSeconds: 300</code> que aparece en los pods. Si PostgreSQL hubiera estado en <code>agent-1</code>, habría quedado sin servicio hasta recuperar el nodo, porque su disco está atado a uno concreto.</p>
+<h3>7.4 Persistencia</h3>
+<p>Se creó una tabla con tres filas y se comprobó si sobrevivía a tres operaciones.</p>
+<div class="tw"><table><thead><tr><th>Nivel</th><th>¿Sobreviven los datos?</th><th>Motivo</th></tr></thead><tbody><tr><td>Borrar el pod</td><td>Sí</td><td>El pod nuevo vuelve al mismo nodo, porque el volumen está atado a él</td></tr><tr><td><code>make stop</code> y <code>make start</code></td><td>Sí</td><td>Se detienen los contenedores de los nodos, pero no se borran ni su volumen</td></tr><tr><td><code>make destroy</code></td><td>No</td><td>k3d elimina los contenedores y su volumen anónimo</td></tr></tbody></table></div>
+<p><img src="k8s-mini-nortelog/img/k8s-destruir.png" alt="El volumen de datos desaparece al destruir el clúster" loading="lazy"></p>
+<p><code>local-path</code> guarda los datos en <code>/var/lib/rancher/k3s/storage</code> dentro del contenedor del nodo, que es un volumen anónimo de Docker. Antes de destruir el clúster ese volumen existía; después, no. Para que los datos sobrevivieran habría que montar una carpeta del equipo en los nodos o usar un almacenamiento externo.</p>
+<p>Tras reiniciar el clúster aparecieron además dos problemas transitorios. En un caso, <code>kubectl exec</code> y <code>kubectl logs</code> fallaron con <code>502</code> y un error <code>x509: certificate is valid for ... 172.24.0.3, not 172.24.0.2</code>: el certificado del kubelet no coincidía con la IP actual del nodo. Que la IP cambiase por el orden en que Docker asigna las direcciones es una inferencia, no una comprobación. En otro, la consulta a la base falló con un error de DNS durante unos segundos, hasta que CoreDNS volvió a responder.</p>
+<h3>7.5 Reconstrucción</h3>
+<p>Desde un clúster borrado hasta las tres URL respondiendo 200, <code>make cluster secret deploy test</code> tardó 1 min 18 s y 1 min 22 s en dos ejecuciones. El tiempo de CPU propio es inferior a un segundo: casi todo es espera para crear los nodos y descargar las imágenes.</p>
+<h2>8. Qué depende de la versión o del entorno</h2>
+<p>Varios resultados no son propiedades de Kubernetes sino de las versiones usadas:</p>
+<ul><li>el fallo silencioso de <code>k3d image import</code> aparece con el almacén <code>containerd</code> de Docker 29;</li><li><code>kubectl</code> 1.31 frente a un servidor 1.35 está fuera del margen de ±1 versión y muestra un aviso, aunque todo funcionó;</li><li>los tiempos de la caída de un nodo (60 s y 5 min) dependen de los valores por defecto de esta versión de K3s;</li><li>el desajuste del certificado del kubelet se observó en un clúster concreto y no se reprodujo en otro;</li><li><code>make images</code> asume <code>linux/amd64</code>, ajustable con una variable.</li></ul>
+<p>Todo se probó en Fedora 43. En un equipo con otra arquitectura, otra versión de Docker o WSL2, los resultados podrían diferir.</p>
+<h2>9. Ventajas y límites</h2>
+<h3>9.1 Ventajas</h3>
+<ul><li>reproducibilidad: un solo comando reconstruye el entorno en unos 80 segundos;</li><li>separación entre la definición del clúster, los manifiestos y el ciclo de vida;</li><li>los mismos objetivos de <code>make</code> sirven en el equipo y en la pipeline;</li><li>ningún secreto en el repositorio, comprobado con gitleaks sobre el historial;</li><li>pruebas con resultados medidos, incluidos los fallos.</li></ul>
+<h3>9.2 Límites</h3>
+<ul><li>no hay alta disponibilidad real: los nodos son contenedores de un equipo y hay un único plano de control;</li><li>los datos de PostgreSQL no sobreviven a destruir el clúster y la base tiene una sola réplica;</li><li>todo va por HTTP, sin TLS, y los Secrets están en base64;</li><li>un rolling update puede producir errores aislados;</li><li>una pipeline en verde prueba el despliegue, no la seguridad ni el rendimiento.</li></ul>
+<h2>10. Conclusiones</h2>
+<p>Mini NorteLog muestra que un entorno de Kubernetes pequeño puede ser reproducible si se fijan las versiones, se declara todo como código y se verifica en una máquina limpia. Lo más instructivo no fue que funcionara, sino lo que las pruebas mostraron al fallar: una importación de imágenes que parecía correcta y no lo era, un nodo caído que tarda un minuto en notarse y cinco en repararse, y unos datos que desaparecen con el clúster.</p>
+<p>La conclusión más precisa es:</p>
+<blockquote>El proyecto se reconstruye desde cero en unos 80 segundos y su pipeline lo despliega en un clúster limpio, pero sigue siendo un entorno de laboratorio: los datos no sobreviven a destruir el clúster y varios comportamientos dependen de la versión de Docker, de K3s y del equipo en que se ejecutó.</blockquote>
+<h2>Referencias</h2>
+<ol><li>k3d, documentación. <a href="https://k3d.io/" target="_blank" rel="noopener noreferrer">https://k3d.io/</a></li><li>K3s, documentación. <a href="https://docs.k3s.io/" target="_blank" rel="noopener noreferrer">https://docs.k3s.io/</a></li><li>Kubernetes, documentación. <a href="https://kubernetes.io/docs/" target="_blank" rel="noopener noreferrer">https://kubernetes.io/docs/</a></li><li>Traefik, documentación. <a href="https://doc.traefik.io/traefik/" target="_blank" rel="noopener noreferrer">https://doc.traefik.io/traefik/</a></li><li>kubeconform. <a href="https://github.com/yannh/kubeconform" target="_blank" rel="noopener noreferrer">https://github.com/yannh/kubeconform</a></li><li>gitleaks. <a href="https://github.com/gitleaks/gitleaks" target="_blank" rel="noopener noreferrer">https://github.com/gitleaks/gitleaks</a></li><li>Repositorio del proyecto, <code>mini-nortelog-k8s</code>. <a href="https://github.com/pueyoo0/mini-nortelog-k8s" target="_blank" rel="noopener noreferrer">https://github.com/pueyoo0/mini-nortelog-k8s</a></li></ol>
+</main>
+<footer>
+  <p>Todo lo que practico es en laboratorios propios o plataformas autorizadas.</p>
+  <p class="mono">© <span id="year"></span> pueyoo0</p>
+</footer>
+<script>document.getElementById("year").textContent = new Date().getFullYear()</script>
+</body>
+</html>
