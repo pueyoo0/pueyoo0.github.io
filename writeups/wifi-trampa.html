@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El WiFi trampa: cómo un hotspot, un DNS y un portal cautivo enseñan por qué no fiarse de una red abierta · pueyoo0</title>
+<meta name="theme-color" content="#0b0b0e">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0b0e'/%3E%3Cpath d='M14 20l16 12-16 12' fill='none' stroke='%23ff2d46' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 46h18' stroke='%23e9e9ef' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Ubuntu+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="docpage">
+<header class="nav">
+  <a class="logo" href="../index.html"><span class="p">&gt;_</span> pueyoo0</a>
+  <a class="back" href="../index.html#writeups">← Write-ups</a>
+</header>
+<main class="doc">
+<h1>El WiFi trampa: cómo un hotspot, un DNS y un portal cautivo enseñan por qué no fiarse de una red abierta</h1>
+<p class="meta">Investigación hecha por: Alex Carrascosa Pueyo (@pueyoo0)</p>
+<p class="meta">Estado: parcial. La red está montada y verificada; el portal se ha probado en local, pero falta probarlo con el hotspot, en Windows y con móviles reales.</p>
+<h2>Introducción</h2>
+<p>Una red WiFi abierta tiene un problema que el usuario no ve: quien controla la red decide a dónde llevan los nombres que se escriben y puede ver lo que viaja sin cifrar. Esta actividad, preparada como demostración de concienciación para un centro educativo, hace visible ese problema con un montaje controlado: una red ficticia con un portal que muestra en pantalla lo que escribe el participante, y el contraste entre HTTP y HTTPS.</p>
+<p>El montaje se reparte entre varios equipos. Este documento describe la parte de sistemas y red: el hotspot, el direccionamiento, el DNS y la forma en que un móvil acaba llegando al portal. No describe un método para atacar a terceros ni incluye el código del portal.</p>
+<p>Es una demostración supervisada, con una red aislada, un portal ficticio y solo datos de prueba. No se imita ninguna web real, no se recogen datos reales y no hay salida a internet. Los condicionantes éticos se detallan al principio porque forman parte del diseño, no son un añadido.</p>
+<p>El objetivo es explicar:</p>
+<ul><li>cómo se divide el montaje y qué responsabilidad tiene cada pieza;</li><li>qué hace que un móvil abra solo el portal, sin que nadie se lo envíe;</li><li>cómo se configuran el hotspot, el DHCP y el DNS en NetworkManager;</li><li>qué condiciones debe cumplir el portal para integrarse con la red;</li><li>qué se ha verificado y qué sigue pendiente;</li><li>qué límites y qué condiciones éticas deben respetarse.</li></ul>
+<p>El entorno de pruebas fue un portátil con Linux y NetworkManager, con una tarjeta WiFi compatible con modo AP.</p>
+<h2>1. Condiciones y alcance</h2>
+<p>La actividad solo es aceptable si se cumplen estas condiciones, que se revisan antes de empezar:</p>
+<ul><li>visto bueno por escrito del centro, de la persona responsable (en el momento de escribir este documento, pendiente de obtener);</li><li>portal ficticio, sin marcas ni webs reales, con un aviso visible de «demostración de concienciación»;</li><li>solo credenciales y datos de prueba, con la indicación de no usar contraseñas reales;</li><li>datos guardados en local y borrados al terminar;</li><li>red aislada, sin salida a internet, y apagada al acabar;</li><li>sin suplantar a otros equipos ni espiar tráfico ajeno: la captura se hace en el mismo portátil que aloja el portal, donde llegan los envíos.</li></ul>
+<p>Quedan fuera del alcance imitar servicios reales, recoger datos reales y cualquier técnica que afecte a equipos que no participan en la demostración.</p>
+<h2>2. Separación de responsabilidades</h2>
+<p>El montaje se divide en cuatro capas:</p>
+<ol><li>La red (portátil A): hotspot, DHCP y DNS.</li><li>El portal (portátil B): servidor HTTP y HTTPS con el formulario ficticio y un panel de observación.</li><li>La observación: captura de tráfico en el mismo portátil que el portal, que muestra la diferencia entre HTTP y HTTPS.</li><li>El mensaje: el guion y las conclusiones que se explican al participante.</li></ol>
+<p>La parte descrita aquí es la primera. El portátil A solo hace de red: no aloja el portal. Esta separación permite que cada equipo trabaje de forma independiente, pero crea un contrato entre ambos: la red asume que el portal vive en una IP fija y escucha en los puertos 80 y 443, y el portal asume que cualquier nombre que pida el móvil llegará hasta él.</p>
+<h2>3. Cómo llega el portal al móvil</h2>
+<p>Nada se «envía» al móvil. Es el móvil quien pregunta y la red la que contesta a propósito de forma que lo lleve al portal. La analogía es la recepción de un hotel con una sola puerta: se entre por donde se entre y se busque lo que se busque, se acaba en recepción.</p>
+<p><img src="wifi-trampa/img/wifi-flujo.png" alt="Secuencia de mensajes entre el móvil, el portátil A y el portátil B" loading="lazy"></p>
+<p>La secuencia es la siguiente:</p>
+<ol><li>El móvil se conecta a la red abierta y el DHCP le asigna una dirección del rango 10.42.0.x. Todavía no ha abierto nada.</li><li>Nada más conectar, el propio sistema del móvil comprueba si hay internet pidiendo una página de prueba. Lo hace solo: Android y iOS usan direcciones propias para ello.</li><li>Para llegar a esa página pregunta al DNS dónde está. El DNS del portátil A contesta siempre lo mismo, la IP del portátil B.</li><li>El móvil pide la página a esa IP. El servidor del portal no devuelve la página de prueba, sino una redirección (302) a <code>/portal</code>.</li><li>El sistema comprueba que la respuesta no es la esperada, concluye que hay un portal cautivo y abre el navegador con el portal.</li></ol>
+<p>Dos consecuencias para la demostración. La primera es que la red nunca llega a funcionar como una red normal: cualquier nombre que el participante intente abrir acaba en el portal, porque el DNS manda todos a la misma IP. En un portal real, además, un cortafuegos bloquea el acceso hasta registrarse; aquí ese paso no es necesario. La segunda es que, con direcciones <code>https://</code>, el navegador avisa de un certificado no válido, algo que forma parte de lo que se quiere enseñar.</p>
+<h2>4. El montaje de la red</h2>
+<h3>4.1 Comprobar que la tarjeta puede crear una red</h3>
+<p>Para crear un hotspot hace falta que la tarjeta soporte el modo AP. Se comprueba con <code>iw list</code> y buscando <code>AP</code> entre los modos de interfaz admitidos. El modo <code>monitor</code> solo sirve para escuchar el tráfico, no para crear una red.</p>
+<p>En el equipo utilizado, la tarjeta soportaba <code>AP</code> (además de <code>AP/VLAN</code>, <code>monitor</code>, <code>managed</code>, <code>IBSS</code> y los modos P2P).</p>
+<h3>4.2 Hotspot, DHCP y DNS</h3>
+<p>NetworkManager crea el hotspot con un perfil en modo <code>ap</code> y el método de IPv4 <code>shared</code>, que activa un DHCP y un DNS ligeros (dnsmasq) para los clientes. Se fija la dirección del portátil A en <code>10.42.0.1/24</code> y se da a la red un nombre atractivo para la demostración.</p>
+<p>El desvío de todos los nombres hacia el portal se hace con un fichero de configuración adicional para el dnsmasq que usa NetworkManager. Contiene dos reglas: una que responde con la IP del portal a cualquier nombre, y otra que reserva esa IP al portátil B según su dirección MAC, para que siempre sea la misma:</p>
+<pre><code>address=/#/10.42.0.50
+dhcp-host=&lt;MAC del portátil B&gt;,10.42.0.50</code></pre>
+<p>Este fichero se lee solo al activar la conexión. Si el hotspot ya estaba activo, hay que bajarlo y volver a subirlo para que se apliquen los cambios.</p>
+<h3>4.3 Aislamiento</h3>
+<p>Para que el participante no llegue a internet y la demostración sea predecible:</p>
+<ul><li>se desconectan el cable de red y cualquier otra WiFi del portátil A;</li><li>se apagan las VPN, como Tailscale;</li><li>el cortafuegos de la zona del hotspot solo deja abiertos los puertos 80 y 443.</li></ul>
+<p>Con el cable conectado, el modo <code>shared</code> podría reenviar tráfico por IP directa hacia el exterior, por lo que el aislamiento completo se comprueba el día de la actividad con el cable desconectado.</p>
+<h3>4.4 Cómo se deshace</h3>
+<p>Al terminar, todo se revierte: se baja y se elimina el perfil del hotspot, se borra el fichero de DNS adicional y se vuelve a la red habitual. Se comprueba con <code>nmcli connection show --active</code> que el perfil de la demostración ya no aparece.</p>
+<h2>5. Integración con el portal</h2>
+<p>El portal lo desarrolla otro equipo, y se integra con la red cumpliendo unos requisitos:</p>
+<ul><li>escucha en todas las interfaces, puertos 80 y 443 (con un certificado autofirmado para HTTPS);</li><li>responde a cualquier nombre y cualquier ruta: las que no son del portal se redirigen con un 302 a la portada, sin lo cual el móvil no detecta el portal y no lo abre solo;</li><li>el panel de observación solo se puede ver desde el propio portátil que aloja el portal, para que los participantes no vean datos ajenos;</li><li>el panel usa un token propio, no el que trae por defecto la aplicación, que es público;</li><li>los datos se guardan en local y se borran al parar.</li></ul>
+<p>El portal original estaba pensado para otro puerto, devolvía 404 a las rutas desconocidas y dejaba el panel abierto. En lugar de modificar su código, se creó un lanzador que cumple los requisitos anteriores. A la página se añadió un aviso visible de «demostración de concienciación: escribe datos de prueba», porque el formulario original pedía nombre, correo y teléfono.</p>
+<p>Una decisión que conviene destacar: la captura de tráfico se hace en el mismo portátil que el portal y no se suplanta ni se espía a otros equipos. No hace falta para la demostración, porque los envíos llegan a ese portátil, y queda fuera de lo que permite la actividad.</p>
+<h2>6. Qué se ha comprobado</h2>
+<div class="tw"><table><thead><tr><th>Prueba</th><th>Resultado</th></tr></thead><tbody><tr><td>La tarjeta soporta modo AP</td><td>Correcto</td></tr><tr><td>El SSID aparece y un móvil se conecta sin contraseña</td><td>Correcto; el móvil avisa de que la red no es segura</td></tr><tr><td>El DNS devuelve la IP del portal a cualquier nombre</td><td>Correcto (<code>dig</code> contra el hotspot)</td></tr><tr><td>El portátil B recibe la IP reservada por su MAC</td><td>Correcto</td></tr><tr><td>El portal, probado en local con puertos altos: redirecciones, envío por HTTP y por HTTPS, panel con token y borrado de datos</td><td>Correcto</td></tr><tr><td>El portal en Windows, con el hotspot</td><td>Pendiente</td></tr><tr><td>El móvil abre solo el portal al conectar (Android e iPhone)</td><td>Pendiente</td></tr><tr><td>Varios móviles a la vez</td><td>Pendiente</td></tr><tr><td>El panel no es accesible desde un móvil</td><td>Pendiente</td></tr><tr><td>Captura del envío por HTTP y del tráfico cifrado por HTTPS</td><td>Pendiente</td></tr><tr><td>Sin salida a internet con el cable desconectado</td><td>Pendiente</td></tr></tbody></table></div>
+<p>La parte de red está terminada y verificada. Lo pendiente depende de que el portal esté arrancado en el otro portátil y de probar con dispositivos reales, y hasta entonces no puede afirmarse que la detección automática del portal funcione en todos los móviles.</p>
+<h2>7. Qué depende del entorno</h2>
+<ul><li>El fichero de DNS adicional se lee solo al activar el hotspot: cambiarlo con la red levantada no tiene efecto.</li><li>Los móviles modernos usan una dirección MAC aleatoria por cada red WiFi, por lo que la que aparece en el servidor DHCP no coincide con la real del teléfono. La reserva por MAC solo se aplica al portátil B, que tiene una dirección fija.</li><li>El fichero con las concesiones del DHCP solo se puede leer con permisos de administrador.</li><li>La detección de portal cautivo la hace cada sistema operativo con sus propias direcciones de prueba y puede variar entre versiones y fabricantes.</li><li>El modo <code>shared</code> puede reenviar tráfico si el portátil tiene otra conexión activa.</li></ul>
+<h2>8. La demostración y el mensaje</h2>
+<p>Durante la actividad, el participante escribe datos de prueba en el portal por HTTP y se muestra en pantalla cómo quedan a la vista de quien controla la red. Después se repite por HTTPS y se comprueba que el tráfico capturado ya no es legible. El mensaje final es sencillo: fijarse en el candado y en HTTPS, no reutilizar contraseñas y usar una VPN en redes ajenas.</p>
+<h2>9. Ventajas y límites</h2>
+<h3>9.1 Ventajas</h3>
+<ul><li>el montaje es sencillo de explicar: tres funciones (DHCP, DNS y redirección) y una analogía clara;</li><li>la red y el portal son independientes, con un contrato corto entre ambos;</li><li>todo se deshace con unos pocos comandos y no deja configuración residual;</li><li>las condiciones éticas están incorporadas al diseño: portal ficticio, datos de prueba y borrado al terminar.</li></ul>
+<h3>9.2 Límites</h3>
+<ul><li>es una demostración, no una prueba de seguridad: no mide cuántas personas caerían en una red real;</li><li>depende de la detección de portal cautivo del sistema operativo, que no está verificada en todos los móviles;</li><li>solo ilustra una parte del problema (redes abiertas y tráfico sin cifrar); las redes reales pueden usar otros mecanismos;</li><li>parte de las pruebas sigue pendiente.</li></ul>
+<h2>10. Conclusiones</h2>
+<p>El WiFi trampa muestra que una red abierta no necesita ninguna técnica sofisticada para llevar al usuario a donde quiera: basta con un DHCP, un DNS que responde siempre lo mismo y un servidor que redirija. El participante no hace nada raro: el móvil pregunta, y la red contesta.</p>
+<p>La conclusión más precisa es:</p>
+<blockquote>La parte de red del montaje (hotspot, DHCP y DNS hacia el portal) está verificada y es reversible, y el portal funciona en local; falta comprobar la detección automática con móviles reales y el funcionamiento en Windows, y la actividad solo debe realizarse con autorización por escrito y datos de prueba.</blockquote>
+<h2>Referencias</h2>
+<ol><li>NetworkManager, documentación. <a href="https://networkmanager.dev/docs/" target="_blank" rel="noopener noreferrer">https://networkmanager.dev/docs/</a></li><li>dnsmasq, documentación. <a href="https://thekelleys.org.uk/dnsmasq/doc.html" target="_blank" rel="noopener noreferrer">https://thekelleys.org.uk/dnsmasq/doc.html</a></li><li>Wireshark, documentación. <a href="https://www.wireshark.org/docs/" target="_blank" rel="noopener noreferrer">https://www.wireshark.org/docs/</a></li></ol>
+</main>
+<footer>
+  <p>Todo lo que practico es en laboratorios propios o plataformas autorizadas.</p>
+  <p class="mono">© <span id="year"></span> pueyoo0</p>
+</footer>
+<script>document.getElementById("year").textContent = new Date().getFullYear()</script>
+</body>
+</html>
