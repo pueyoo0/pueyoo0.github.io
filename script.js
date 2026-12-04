@@ -36,7 +36,7 @@ const CONFIG = {
   writeups: [
     { title: "Blue · EternalBlue (MS17-010)", platform: "TryHackMe", level: "Fácil", tags: ["Windows", "SMB", "Metasploit", "MS17-010"], link: "writeups/thm-blue.html" },
     { title: "Mini NorteLog · Kubernetes con k3d", platform: "Proyecto propio", level: "Terminado", tags: ["Kubernetes", "k3d", "Traefik", "CI"], link: "writeups/k8s-mini-nortelog.html" },
-    { title: "El WiFi trampa · portal cautivo", platform: "Reto de concienciación", level: "Red lista", tags: ["Redes", "DHCP", "DNS", "Hotspot"], link: "writeups/wifi-trampa.html" }
+    { title: "El WiFi trampa · portal cautivo", platform: "Reto de concienciación", level: "Implementado", tags: ["Redes", "DHCP", "DNS", "Hotspot"], link: "writeups/wifi-trampa.html" }
   ],
   projects: [
     { es: { t: "recon · reconocimiento pasivo", d: "Herramienta propia en Python que junta host, dig, whois, whatweb y crt.sh (y wafw00f o theHarvester si están instaladas) en un informe ordenado en JSON y texto. 100 % pasiva: no ataca el objetivo.", s: "Herramienta propia" },
