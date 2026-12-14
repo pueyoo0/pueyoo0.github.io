@@ -11,7 +11,8 @@ const CONFIG = {
   // estado: "done" | "prog" | "next"
   roadmap: [
     { id: "ejpt",  name: "eJPT",  estado: "prog", es: "Base de pentesting (INE)",              en: "Pentesting foundations (INE)" },
-    { id: "cpts",  name: "CPTS",  estado: "prog", es: "Pentesting completo y metodología (HTB)", en: "Full pentesting and methodology (HTB)" },
+    { id: "cpts",  name: "CPTS",  estado: "next", es: "Pentesting completo y metodología (HTB)", en: "Full pentesting and methodology (HTB)" },
+    { id: "cwpe",  name: "CWPE",  estado: "next", es: "Wi-Fi · mi especialidad",                    en: "Wi-Fi · my specialty" },
     { id: "crto",  name: "CRTO",  estado: "next", es: "Red team: Active Directory y C2",        en: "Red team: Active Directory and C2" },
     { id: "crtl",  name: "CRTL",  estado: "next", es: "Operaciones avanzadas y evasión",        en: "Advanced operations and evasion" },
     { id: "maldev",name: "MalDev",estado: "next", es: "Desarrollo de herramientas ofensivas",   en: "Offensive tooling development" }
@@ -29,8 +30,8 @@ const CONFIG = {
     { name: "Aptis C1",  estado: "done", pct: 100, img: "certs/img/aptis-c1.jpg", es: "Inglés · nivel C1 (British Council)", en: "English · C1 level (British Council)" },
     { name: "NSE 2",     estado: "done", pct: 100, img: "certs/img/nse2.jpg", es: "Fortinet · Introduction to Next Generation Firewall", en: "Fortinet · Introduction to Next Generation Firewall" },
     { name: "AWS Cloud Architecting", estado: "done", pct: 100, img: "certs/img/aws-cloud-architecting.jpg", es: "AWS Academy Graduate · 60 horas", en: "AWS Academy Graduate · 60 hours" },
-    { name: "eJPT",      estado: "prog", pct: 60,  img: "", es: "Junior Penetration Tester (INE)", en: "Junior Penetration Tester (INE)" },
-    { name: "CPTS",      estado: "prog", pct: 30,  img: "", es: "Penetration Testing Specialist (Hack The Box)", en: "Penetration Testing Specialist (Hack The Box)" }
+    { name: "eJPT",      estado: "prog", pct: 90,  img: "", es: "Junior Penetration Tester (INE)", en: "Junior Penetration Tester (INE)" },
+    { name: "CPTS",      estado: "next", pct: 30,  img: "", es: "Penetration Testing Specialist (Hack The Box)", en: "Penetration Testing Specialist (Hack The Box)" }
   ],
   // Cuando tengas write-ups, añádelos aquí: { title:"Nombre de la máquina", platform:"Hack The Box", level:"Fácil", tags:["web","privesc"], link:"https://..." }
   writeups: [
@@ -54,15 +55,15 @@ const I18N = {
     eyebrow:"Estudiante de ASIR · camino al red team", h1a:"Pienso como un atacante,", h1b:"trabajo como un sysadmin.",
     lead:"Vengo de administrar sistemas y redes. Ahora aprendo a romperlos —siempre en laboratorios propios y plataformas autorizadas— para entender mejor cómo se defienden.",
     cta1:"Ver mi ruta", cta2:"Contactar",
-    ruta_t:"La ruta", ruta_s:"De la base de pentesting al red team, y de ahí a la especialización en evasión y desarrollo de malware.",
+    ruta_t:"La ruta", ruta_s:"De la base de pentesting al red team, con especialización en Wi-Fi.",
     l_done:"Hecho", l_prog:"En curso", l_next:"Siguiente",
     ars_t:"Herramientas y habilidades", ars_s:"Lo que uso hoy (relleno) y lo que estoy aprendiendo (punteado).",
     mal_t:"Por qué el malware",
     mal_p1:"Me atrae porque obliga a entender el sistema operativo de verdad: procesos, memoria, la API de Windows y cómo piensa un EDR. Es la parte del red team donde más se aprende.",
-    mal_p2:"Mi plan: base sólida de pentesting y Active Directory primero (CPTS, CRTO), y después evasión y desarrollo de herramientas ofensivas.",
+    mal_p2:"Mi plan: base sólida de pentesting y Active Directory primero (CPTS, CWPE, CRTO), y después evasión y desarrollo de herramientas ofensivas.",
     pro_t:"Proyectos", sob_t:"Sobre mí",
     sob_p1:"Estudio el CFGS de Administración de Sistemas Informáticos en Red (ASIR). He montado dominios, firewalls, VPN, monitorización y copias de seguridad, y eso me da la visión de quien tiene que defender.",
-    f1_k:"Formación", f1_v:"CFGS ASIR (2.º curso)", f2_k:"Inglés", f2_v:"Aptis C1", f3_k:"Enfoque", f3_v:"Active Directory · red team · evasión", f4_k:"Práctica", f4_v:"Hack The Box y laboratorios propios",
+    f1_k:"Formación", f1_v:"CFGS ASIR (2.º curso)", f2_k:"Inglés", f2_v:"Aptis C1", f3_k:"Enfoque", f3_v:"Active Directory · red team · Wi-Fi", f4_k:"Práctica", f4_v:"Hack The Box y laboratorios propios",
     con_t:"Contacto", con_s:"Abierto a prácticas y a conversar sobre seguridad ofensiva.", con_none:"Pronto añadiré mis enlaces.",
     foot:"Todo lo que practico es en laboratorios propios o plataformas autorizadas.",
     st_done:"hecho", st_prog:"en curso", st_next:"siguiente", use:"uso", learn:"aprendiendo", go:"ver →" },
@@ -72,15 +73,15 @@ const I18N = {
     eyebrow:"ASIR student · heading to red team", h1a:"I think like an attacker,", h1b:"I work like a sysadmin.",
     lead:"I come from administering systems and networks. Now I learn to break them —always in my own labs and authorised platforms— to better understand how they are defended.",
     cta1:"See my path", cta2:"Get in touch",
-    ruta_t:"The path", ruta_s:"From pentesting foundations to red team, and from there to specialising in evasion and malware development.",
+    ruta_t:"The path", ruta_s:"From pentesting foundations to red team, with a Wi-Fi specialisation.",
     l_done:"Done", l_prog:"In progress", l_next:"Next",
     ars_t:"Tools and skills", ars_s:"What I use today (solid) and what I am learning (dashed).",
     mal_t:"Why malware",
     mal_p1:"It pulls me in because it forces you to really understand the operating system: processes, memory, the Windows API and how an EDR thinks. It is the part of red teaming where you learn the most.",
-    mal_p2:"My plan: a solid base in pentesting and Active Directory first (CPTS, CRTO), then evasion and offensive tooling development.",
+    mal_p2:"My plan: a solid base in pentesting and Active Directory first (CPTS, CWPE, CRTO), then evasion and offensive tooling development.",
     pro_t:"Projects", sob_t:"About me",
     sob_p1:"I study the Higher Vocational Degree in Network Systems Administration (ASIR). I have built domains, firewalls, VPNs, monitoring and backups, which gives me the view of someone who has to defend.",
-    f1_k:"Education", f1_v:"ASIR vocational degree (2nd year)", f2_k:"English", f2_v:"Aptis C1", f3_k:"Focus", f3_v:"Active Directory · red team · evasion", f4_k:"Practice", f4_v:"Hack The Box and my own labs",
+    f1_k:"Education", f1_v:"ASIR vocational degree (2nd year)", f2_k:"English", f2_v:"Aptis C1", f3_k:"Focus", f3_v:"Active Directory · red team · Wi-Fi", f4_k:"Practice", f4_v:"Hack The Box and my own labs",
     con_t:"Contact", con_s:"Open to internships and to talking about offensive security.", con_none:"I will add my links soon.",
     foot:"Everything I practise is in my own labs or authorised platforms.",
     st_done:"done", st_prog:"in progress", st_next:"next", use:"use", learn:"learning", go:"view →" }
@@ -175,7 +176,7 @@ let termTimer;
 function typeTerm(instant) {
   const out = $("#term-out"), es = lang === "es"; clearTimeout(termTimer);
   const PS = '<span class="u">root@pueyoo0</span>:<span class="p">~</span># ';
-  const lines = [["p", "whoami"], ["", "root"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CRTO  CRTL  MalDev"], ["p", ""]];
+  const lines = [["p", "whoami"], ["", "root"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CWPE  CRTO  CRTL  MalDev"], ["p", ""]];
   out.innerHTML = ""; let i = 0;
   const step = () => {
     if (i >= lines.length) return;
