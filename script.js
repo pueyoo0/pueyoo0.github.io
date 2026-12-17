@@ -12,10 +12,10 @@ const CONFIG = {
   roadmap: [
     { id: "ejpt",  name: "eJPT",  estado: "prog", es: "Base de pentesting (INE)",              en: "Pentesting foundations (INE)" },
     { id: "cpts",  name: "CPTS",  estado: "next", es: "Pentesting completo y metodología (HTB)", en: "Full pentesting and methodology (HTB)" },
-    { id: "cwpe",  name: "CWPE",  estado: "next", es: "Wi-Fi · mi especialidad",                    en: "Wi-Fi · my specialty" },
     { id: "crto",  name: "CRTO",  estado: "next", es: "Red team: Active Directory y C2",        en: "Red team: Active Directory and C2" },
-    { id: "crtl",  name: "CRTL",  estado: "next", es: "Operaciones avanzadas y evasión",        en: "Advanced operations and evasion" },
-    { id: "maldev",name: "MalDev",estado: "next", es: "Desarrollo de herramientas ofensivas",   en: "Offensive tooling development" }
+    { id: "cwpe",  name: "CWPE",  estado: "next", es: "Wi-Fi · mi especialidad",                    en: "Wi-Fi · my specialty" },
+    { id: "oswp",  name: "OSWP",  estado: "next", es: "Ataque Wi-Fi (OffSec)",                  en: "Wi-Fi attacks (OffSec)" },
+    { id: "gawn",  name: "GAWN",  estado: "next", es: "Wi-Fi, Bluetooth y SDR (GIAC)",          en: "Wi-Fi, Bluetooth and SDR (GIAC)" }
   ],
   // use: lo que uso | learn: lo que estoy aprendiendo
   tools: [
@@ -58,9 +58,6 @@ const I18N = {
     ruta_t:"La ruta", ruta_s:"De la base de pentesting al red team, con especialización en Wi-Fi.",
     l_done:"Hecho", l_prog:"En curso", l_next:"Siguiente",
     ars_t:"Herramientas y habilidades", ars_s:"Lo que uso hoy (relleno) y lo que estoy aprendiendo (punteado).",
-    mal_t:"Por qué el malware",
-    mal_p1:"Me atrae porque obliga a entender el sistema operativo de verdad: procesos, memoria, la API de Windows y cómo piensa un EDR. Es la parte del red team donde más se aprende.",
-    mal_p2:"Mi plan: base sólida de pentesting y Active Directory primero (CPTS, CWPE, CRTO), y después evasión y desarrollo de herramientas ofensivas.",
     pro_t:"Proyectos", sob_t:"Sobre mí",
     sob_p1:"Estudio el CFGS de Administración de Sistemas Informáticos en Red (ASIR). He montado dominios, firewalls, VPN, monitorización y copias de seguridad, y eso me da la visión de quien tiene que defender.",
     f1_k:"Formación", f1_v:"CFGS ASIR (2.º curso)", f2_k:"Inglés", f2_v:"Aptis C1", f3_k:"Enfoque", f3_v:"Active Directory · red team · Wi-Fi", f4_k:"Práctica", f4_v:"Hack The Box y laboratorios propios",
@@ -76,9 +73,6 @@ const I18N = {
     ruta_t:"The path", ruta_s:"From pentesting foundations to red team, with a Wi-Fi specialisation.",
     l_done:"Done", l_prog:"In progress", l_next:"Next",
     ars_t:"Tools and skills", ars_s:"What I use today (solid) and what I am learning (dashed).",
-    mal_t:"Why malware",
-    mal_p1:"It pulls me in because it forces you to really understand the operating system: processes, memory, the Windows API and how an EDR thinks. It is the part of red teaming where you learn the most.",
-    mal_p2:"My plan: a solid base in pentesting and Active Directory first (CPTS, CWPE, CRTO), then evasion and offensive tooling development.",
     pro_t:"Projects", sob_t:"About me",
     sob_p1:"I study the Higher Vocational Degree in Network Systems Administration (ASIR). I have built domains, firewalls, VPNs, monitoring and backups, which gives me the view of someone who has to defend.",
     f1_k:"Education", f1_v:"ASIR vocational degree (2nd year)", f2_k:"English", f2_v:"Aptis C1", f3_k:"Focus", f3_v:"Active Directory · red team · Wi-Fi", f4_k:"Practice", f4_v:"Hack The Box and my own labs",
@@ -176,7 +170,7 @@ let termTimer;
 function typeTerm(instant) {
   const out = $("#term-out"), es = lang === "es"; clearTimeout(termTimer);
   const PS = '<span class="u">root@pueyoo0</span>:<span class="p">~</span># ';
-  const lines = [["p", "whoami"], ["", "root"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CWPE  CRTO  CRTL  MalDev"], ["p", ""]];
+  const lines = [["p", "whoami"], ["", "root"], ["p", es ? "cat objetivo.txt" : "cat goal.txt"], ["", "red team operator"], ["p", es ? "ls ruta/" : "ls path/"], ["", "eJPT  CPTS  CRTO  CWPE  OSWP  GAWN"], ["p", ""]];
   out.innerHTML = ""; let i = 0;
   const step = () => {
     if (i >= lines.length) return;
